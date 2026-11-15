@@ -39,7 +39,7 @@
   import { playableCategories } from './services/categoryCatalog';
   import { acquireGameControl, requestGameControl, releaseGameControl, hasGameControl, observeGameControl, onTransferRequest } from './services/tabControl';
   import QuestionMedia from './components/QuestionMedia.svelte';
-  import { assignBalanced, assignBalancedAvoiding, selectTiebreakersAvoiding } from './engine/assignment';
+  import { assignBalanced, assignBalancedAvoiding, selectTiebreakersAvoiding, selectRandomCategoryIds } from './engine/assignment';
   import { opposite } from './engine/rules';
   import { available, togglePower, selectOwnTile, cancelSelection, POWER_LABELS } from './engine/lifelines';
   import type { Power } from './types/game';
@@ -105,6 +105,19 @@
   function setCategoryCount(count: 4 | 6 | 8) {
     categoryCount = count;
     selectedCategoryIds = selectedCategoryIds.slice(0, count);
+  }
+  function randomizeCategories() {
+    if (busy || categoriesLoading || pendingSave || confirmationPending || !hasGameControl()) return;
+    try {
+      selectedCategoryIds = selectRandomCategoryIds(categories, categoryCount);
+      error = '';
+    } catch (selectionError) {
+      error = selectionError instanceof Error ? selectionError.message : 'تعذر اختيار التصنيفات عشوائيًا.';
+    }
+  }
+  function clearSelectedCategories() {
+    if (busy || categoriesLoading || pendingSave || confirmationPending || !hasGameControl()) return;
+    selectedCategoryIds = [];
   }
   // Engine transitions replace immutable snapshots. Deep Svelte proxies cannot
   // cross structuredClone or IndexedDB transaction boundaries.
@@ -602,7 +615,7 @@
   {:else if screen==='setup'}
     <section class="card"><h1>إعداد اللعبة</h1><div class="form-grid"><label>اسم الفريق الأول<input bind:value={aName} maxlength="35"/></label><label>اسم الفريق الثاني<input bind:value={bName} maxlength="35"/></label></div><NumberRadioSetting title="حد الجولة الفاصلة" description="اختر عدد المحاولات لكل فريق في الجولة الفاصلة. إجابة صحيحة تساوي نقطة فاصلة، والتساوي بعد جميع المحاولات يعني التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
       <PreferenceToggle title="مؤقت الإجابة" description="دقيقة واحدة (60 ثانية) للإجابة، ثم 15 ثانية لفرصة الفريق الآخر. عند الإيقاف تُلعب الأسئلة دون مؤقت." bind:checked={timerEnabled}/>
-      <div class="team-color-setup"><fieldset><legend>لون الفريق الأول</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={aColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={bColor===color} onclick={()=>aColor=color} aria-label={`لون الفريق الأول ${color}`} aria-pressed={aColor===color}></button>{/each}</div></fieldset><fieldset><legend>لون الفريق الثاني</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={bColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={aColor===color} onclick={()=>bColor=color} aria-label={`لون الفريق الثاني ${color}`} aria-pressed={bColor===color}></button>{/each}</div></fieldset></div><p class="muted">دور اختيار التصنيف: {draftTurn === 'A' ? aName : bName}</p><p class="muted">اختر تصنيفاتكم المفضلة، ثم ابدأوا التحدي.</p><div class="category-picker"><h2>عدد التصنيفات</h2><div class="choices category-count-options">{#each [4,6,8] as count}<button class:selected={categoryCount===count} aria-pressed={categoryCount===count} onclick={()=>setCategoryCount(count as 4|6|8)}>{western(count)}</button>{/each}</div><h2>اختر {western(categoryCount)} تصنيفات ({western(selectedCategoryIds.length)} محددة)</h2>{#if categoriesLoading}<p>تحميل التصنيفات…</p>{:else}{#if catalog}<CategoryPicker {catalog} selectedIds={selectedCategoryIds} {usedQuestionIds} {tiebreakerCount} limit={categoryCount} onToggle={selectCategory}/>{/if}{/if}</div>{#if !categoriesLoading && tiebreakerCount < tieLimit * 2}<p class="muted" role="status">لا يمكن إنشاء لعبة بعد: يلزم {western(tieLimit * 2)} سؤالًا فاصلًا على الأقل لعدد المحاولات المحدد.</p>{/if}<div class="actions"><ActionButton label="إنشاء اللعبة" onclick={start} disabled={busy || categoriesLoading || selectedCategoryIds.length!==categoryCount || tiebreakerCount < tieLimit * 2}/><ActionButton label="الرئيسية" onclick={goHome} secondary/></div></section>
+      <div class="team-color-setup"><fieldset><legend>لون الفريق الأول</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={aColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={bColor===color} onclick={()=>aColor=color} aria-label={`لون الفريق الأول ${color}`} aria-pressed={aColor===color}></button>{/each}</div></fieldset><fieldset><legend>لون الفريق الثاني</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={bColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={aColor===color} onclick={()=>bColor=color} aria-label={`لون الفريق الثاني ${color}`} aria-pressed={bColor===color}></button>{/each}</div></fieldset></div><p class="muted">دور اختيار التصنيف: {draftTurn === 'A' ? aName : bName}</p><p class="muted">اختر تصنيفاتكم المفضلة، ثم ابدأوا التحدي.</p><div class="category-picker"><h2>عدد التصنيفات</h2><div class="choices category-count-options">{#each [4,6,8] as count}<button class:selected={categoryCount===count} aria-pressed={categoryCount===count} onclick={()=>setCategoryCount(count as 4|6|8)}>{western(count)}</button>{/each}</div><div class="category-selection-toolbar"><h2 aria-live="polite">اختر {western(categoryCount)} تصنيفات ({western(selectedCategoryIds.length)} محددة)</h2><div class="category-selection-actions"><ActionButton label="اختيار عشوائي" secondary onclick={randomizeCategories} disabled={busy || categoriesLoading || categories.length < categoryCount}/><ActionButton label="إلغاء تحديد الكل" secondary onclick={clearSelectedCategories} disabled={busy || categoriesLoading || selectedCategoryIds.length === 0}/></div></div>{#if !categoriesLoading && categories.length < categoryCount}<p class="muted" role="status">لا توجد تصنيفات فرعية كافية لاختيار {western(categoryCount)} تصنيفات.</p>{/if}{#if categoriesLoading}<p>تحميل التصنيفات…</p>{:else}{#if catalog}<CategoryPicker {catalog} selectedIds={selectedCategoryIds} {usedQuestionIds} {tiebreakerCount} limit={categoryCount} onToggle={selectCategory}/>{/if}{/if}</div>{#if !categoriesLoading && tiebreakerCount < tieLimit * 2}<p class="muted" role="status">لا يمكن إنشاء لعبة بعد: يلزم {western(tieLimit * 2)} سؤالًا فاصلًا على الأقل لعدد المحاولات المحدد.</p>{/if}<div class="actions"><ActionButton label="إنشاء اللعبة" onclick={start} disabled={busy || categoriesLoading || selectedCategoryIds.length!==categoryCount || tiebreakerCount < tieLimit * 2}/><ActionButton label="الرئيسية" onclick={goHome} secondary/></div></section>
   {:else if screen==='board' && game}
     {#if game.activeId}<div class="pending-question"><ActionButton label="متابعة السؤال" onclick={()=>screen=game!.phase as typeof screen}/></div>{/if}
     <div class="scoreboard"><div style:--team-color={game.teams.A.color} class="team"><span>{game.teams.A.name}</span><strong>{western(game.teams.A.score)}</strong></div><div style:--team-color={game.teams.B.color} class="team"><span>{game.teams.B.name}</span><strong>{western(game.teams.B.score)}</strong></div></div>

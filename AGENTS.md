@@ -155,6 +155,7 @@ npm run generate:guide:check
 npm run check
 node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts
 node --test scripts/scoring.test.ts
+node --test scripts/assignment.test.ts
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 git diff --check

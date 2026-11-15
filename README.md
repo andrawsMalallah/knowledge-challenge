@@ -55,7 +55,7 @@ Open http://127.0.0.1:4173/. Production preview enables the PWA/service worker a
 | `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort` | Serve the production build locally. |
 | `npm audit` | Check the locked dependencies against npm advisories. |
 
-The historical gameplay test suite and GitHub CI remain absent. Focused database, guide, history, admin and scoring checks use Node's built-in test runner: `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts scripts/scoring.test.ts`. The scoring checks cover Steal outcomes and corrections, plus existing normal, Risk and Gift rewards. No test dependency is needed. The build blocks invalid content and type/Svelte errors.
+The historical gameplay test suite and GitHub CI remain absent. Focused database, guide, history, admin, random selection and scoring checks use Node's built-in test runner: `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts scripts/assignment.test.ts scripts/scoring.test.ts`. The scoring checks cover Steal outcomes and corrections, plus existing normal, Risk and Gift rewards. No test dependency is needed. The build blocks invalid content and type/Svelte errors.
 
 ## How a match works
 
@@ -64,7 +64,7 @@ The historical gameplay test suite and GitHub CI remain absent. Focused database
 1. Choose **New Game**. This immediately deletes the previous game, unfinished preparation and frozen media.
 2. Setup returns to default team names/colors, timer enabled, five tiebreaker attempts per team, six category slots and no selected categories.
 3. Choose **4, 6 or 8 subcategories**. The selection tree has exactly two levels: main category, then selectable subcategory. Main-category labels show their subcategory count on the left, for example `(4) رياضة`.
-4. Category groups expand/collapse; Arabic search also finds subcategories through their parent names.
+4. Category groups expand/collapse; Arabic search also finds subcategories through their parent names. **Random selection (اختيار عشوائي)** replaces the current selection with 4, 6 or 8 distinct subcategories, matching the selected count. Press again to reshuffle, or adjust the choices manually. It uses the complete selectable catalog, independently of the search filter, and is disabled while loading or if there are too few subcategories. **Deselect all (إلغاء تحديد الكل)** clears only the selected subcategories without confirmation; the count and other setup settings stay unchanged. It is disabled when nothing is selected.
 5. Press **Create Game**. There is no replacement-confirmation modal. The app loads and validates the selected files, freezes the questions and prepares required assets before opening the board.
 
 An empty catalog shows an Arabic empty state. Creation stays disabled if the category selection is incomplete or the tiebreaker pool cannot support the selected attempt count. Insufficient normal-question inventory is reported during creation.

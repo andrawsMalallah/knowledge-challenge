@@ -43,6 +43,13 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return result;
 }
 
+/** Select from the same eligible subcategories as setup, without favoring small parent groups. */
+export function selectRandomCategoryIds(categories: readonly Category[], count: 4 | 6 | 8, random: () => number = Math.random): string[] {
+  const categoryIds = [...new Set(categories.filter(category => category.isPlayable !== false).map(category => category.id))];
+  if (categoryIds.length < count) throw new Error('لا توجد تصنيفات فرعية كافية للعدد المطلوب.');
+  return shuffle(categoryIds, random).slice(0, count);
+}
+
 export function assignBalanced(categories: Category[], questions: Question[], random: () => number = Math.random): Tile[] {
   return assignBalancedAvoiding(categories,questions,new Set(),random).tiles;
 }

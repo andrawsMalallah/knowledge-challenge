@@ -6,6 +6,9 @@
 
 /* Category selection uses the same simple accessible button treatment as answer choices. */
 .category-picker { margin-block: 1.5rem; }
+.category-selection-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-block:18px; }
+.category-selection-toolbar h2 { min-width:0; margin:0; }
+.category-selection-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .category-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
 .category-options button { min-height: 3.4rem; border: 1px solid #52525b; border-radius: .7rem; padding: .65rem; color: #f4f4f5; background: #292a2d; cursor: pointer; }
 .category-options button.selected { border-color: #f59e0b; background: #4a381b; }
