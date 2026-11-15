@@ -55,7 +55,7 @@ Open http://127.0.0.1:4173/. Production preview enables the PWA/service worker a
 | `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort` | Serve the production build locally. |
 | `npm audit` | Check the locked dependencies against npm advisories. |
 
-The historical gameplay test suite and GitHub CI remain absent. Focused database, guide, history and admin checks use Node's built-in test runner: `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts`. No test dependency is needed. The build blocks invalid content and type/Svelte errors.
+The historical gameplay test suite and GitHub CI remain absent. Focused database, guide, history, admin and scoring checks use Node's built-in test runner: `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts scripts/scoring.test.ts`. The scoring checks cover Steal outcomes and corrections, plus existing normal, Risk and Gift rewards. No test dependency is needed. The build blocks invalid content and type/Svelte errors.
 
 ## How a match works
 
@@ -85,7 +85,7 @@ Each team can use each power once per game. Only one power can be active on a qu
 | --- | --- |
 | Risk | A correct answer by its owner earns twice the tile value. Failure deducts the tile value; a correct opponent can still earn the normal tile value. |
 | Gift | Available on a 600-point tile. The opponent receives 200 provisionally; the owner earns 1,200 for a correct answer. Canceling before the question opens refunds the provisional change. |
-| Steal | Selected by the opposing team before the question opens. Reverses the answering order without changing the tile's owner or normal turn progression. |
+| Steal | Selected by the opposing team before the question opens. Reverses the answering order without changing the tile's owner or normal turn progression. A correct stealing team earns the tile value; if it fails and the original team answers correctly, the original team earns the tile value plus 200 points (400/600/800 for 200/400/600-point tiles). Neither team answering correctly awards no points. |
 
 An uncommitted power can be canceled under its selection rules. Opening the question consumes it. Negative scores are allowed.
 

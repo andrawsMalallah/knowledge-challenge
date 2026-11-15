@@ -12,6 +12,9 @@ export function scoreDelta(points: Tier, owner: TeamId, outcome: Outcome, power?
     delta[opposite(powerTeam)] += 200;
     if (outcome === powerTeam) delta[powerTeam] += 1200;
     else if (outcome !== 'neither') delta[outcome] += points;
+  } else if (power === 'steal') {
+    // The original team earns a recovery bonus when the stealing team fails.
+    if (outcome !== 'neither') delta[outcome] += points + (outcome === owner ? 200 : 0);
   } else if (outcome !== 'neither') delta[outcome] += points;
   return delta;
 }
