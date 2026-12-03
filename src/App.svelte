@@ -48,14 +48,14 @@
   import { tickTimer } from './engine/timer';
   import { withTimerCheckpoint, pauseQuestionTimer, restorePausedSession } from './engine/timerSession';
   import { createTieState, tieStarter, tieQuestion, beginTie, openTieQuestion, returnToTiePreparation, revealTieAnswer, confirmTieAnswer, resumeEarlyDraw, beginTieCorrection, setTieCorrection, cancelTieCorrection, confirmTieCorrection } from './engine/tiebreaker';
-  import { readSession, saveSession, saveSessionAndMarkQuestionUsed, installImportedSession, pruneUnusedMedia, readPreparation, savePreparationWithQuestionHistory, clearPreparation, deleteSavedGames, readQuestionHistory, clearQuestionHistory } from './services/storage';
+  import { readSession, saveSession, saveSessionAndMarkQuestionUsed, installImportedSession, pruneUnusedMedia, readPreparation, savePreparationWithQuestionHistory, clearPreparation, deleteSavedGames, readQuestionHistory, clearQuestionHistory, mergeQuestionHistory } from './services/storage';
   import { exportBackup, parseBackup } from './services/backup';
   import { prepareGameAssets } from './services/preparation';
   import { validateImageBlob } from './services/imageValidation';
   import { loadSetupPreferences, saveSetupPreferences } from './services/settings';
   import type { Category, Outcome, Session, TeamId } from './types/game';
   import { loadCategoryCatalog, loadSelectedQuestions, loadTiebreakerQuestions } from './services/questionBank';
-  import { resetQuestionPools } from './services/questionHistory.mjs';
+  import { parseQuestionHistory, resetQuestionPools } from './services/questionHistory.mjs';
   let categories: Category[] = $state.raw([]);
   let catalog = $state.raw<CategoryCatalog>();
   let selectedCategoryIds: string[] = $state([]);
@@ -264,6 +264,32 @@
     busy=true;error='';
     try{await clearQuestionHistory();usedQuestionCount=0;usedQuestionIds=[];}
     catch{error='تعذر إعادة تعيين سجل الأسئلة. أعد المحاولة.';}
+    finally{busy=false;}
+  }
+  async function exportQuestionHistory():Promise<void> {
+    if(busy || screen!=='home' || !hasGameControl())return;
+    busy=true;error='';
+    try{
+      const history=await readQuestionHistory();
+      const url=URL.createObjectURL(new Blob([JSON.stringify(history)],{type:'application/json'}));
+      const link=document.createElement('a');
+      link.href=url;link.download='trivia-used-questions.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch{questionHistoryModal?.dismiss();error='تعذر تصدير سجل الأسئلة المستخدمة. أعد المحاولة.';}
+    finally{busy=false;}
+  }
+  async function importQuestionHistory(file:File):Promise<void> {
+    if(busy || screen!=='home' || !hasGameControl())return;
+    busy=true;error='';
+    try{
+      if(file.size>32*1024*1024)throw new Error('ملف سجل الأسئلة كبير جدًا.');
+      let imported;
+      try{imported=parseQuestionHistory(JSON.parse(await file.text()));}
+      catch{throw new Error('ملف سجل الأسئلة غير صالح.');}
+      if(!await requestConfirmation({title:'استيراد سجل الأسئلة',message:`سيتم دمج ${western(imported.used.length)} سؤالًا من الملف مع السجل الحالي. لن تتأثر اللعبة المحفوظة. هل تريد المتابعة؟`,confirmLabel:'دمج السجل'}))return;
+      const merged=await mergeQuestionHistory(imported);
+      usedQuestionCount=merged.used.length;usedQuestionIds=merged.used;
+    }catch(cause){questionHistoryModal?.dismiss();error=cause instanceof Error && cause.message.startsWith('ملف سجل الأسئلة')?cause.message:'تعذر استيراد سجل الأسئلة. أعد المحاولة.';}
     finally{busy=false;}
   }
   $effect(() => {
@@ -579,7 +605,7 @@
   {/if}
 {:else}
 <ConfirmationModal bind:this={confirmationModal}/>
-<QuestionHistoryModal bind:this={questionHistoryModal} count={usedQuestionCount} onReset={resetUsedQuestionHistory} disabled={busy || confirmationPending}/>
+<QuestionHistoryModal bind:this={questionHistoryModal} count={usedQuestionCount} onReset={resetUsedQuestionHistory} onExport={exportQuestionHistory} onImport={importQuestionHistory} disabled={busy || confirmationPending}/>
 {#if controlState !== 'owner'}
   <div class="control-overlay" role="alertdialog" tabindex="-1" aria-modal="true" aria-label="التحكم باللعبة">
     <div class="card control-notice">

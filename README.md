@@ -127,6 +127,7 @@ The navbar offers:
 - **Import:** available from Home, validates the archive and asks before replacing the saved match. Version-2 imports restore the source device's used-question history so play can continue on another device. Legacy version-1 backups remain importable and leave the destination history unchanged.
 - **Delete saved game:** a separate Home action with confirmation; removes the game, preparation and media while keeping setup preferences.
 - **Reset question history:** a separate confirmed Home action makes used questions eligible for future games again without changing the current saved match.
+- **Export/import question history:** the Home history dialog downloads used-question IDs as JSON even without a saved match. Import validates the file, asks for confirmation, and combines its IDs with those already used in this browser; it does not change the saved match. The game ZIP backup remains separate.
 
 Browser storage belongs to the site's exact origin. Localhost, preview URLs and a production/custom domain do not share saves. Clearing site data or browser eviction may delete progress. Keep an exported backup if the match matters.
 

@@ -92,6 +92,32 @@ export function clearQuestionHistory():Promise<void>{
   requireGameControl();const write=lastWrite.catch(()=>undefined).then(async()=>{const db=await openDatabase();try{requireGameControl();const tx=db.transaction(SESSIONS,'readwrite');const done=transactionDone(tx);tx.objectStore(SESSIONS).delete(HISTORY_KEY);await done;}finally{db.close();}});
   lastWrite=write;return write;
 }
+/** Combine imported IDs with the current history in one transaction so neither side loses progress. */
+export function mergeQuestionHistory(imported:QuestionHistory):Promise<QuestionHistory>{
+  requireGameControl();
+  const validated=parseQuestionHistory(imported);
+  const write=lastWrite.catch(()=>undefined).then(async()=>{
+    const db=await openDatabase();
+    try{
+      requireGameControl();
+      const tx=db.transaction(SESSIONS,'readwrite');
+      const done=transactionDone(tx);
+      const store=tx.objectStore(SESSIONS);
+      const current=await new Promise<unknown>((resolve,reject)=>{
+        const request=store.get(HISTORY_KEY);
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>reject(request.error);
+      });
+      const existing=current===undefined?emptyQuestionHistory():parseQuestionHistory(current);
+      const merged=parseQuestionHistory({version:1,used:[...new Set([...existing.used,...validated.used])]});
+      store.put(merged,HISTORY_KEY);
+      await done;
+      return merged;
+    }finally{db.close();}
+  });
+  lastWrite=write.then(()=>undefined);
+  return write;
+}
 /** Queue deletion with saves and remove checkpoints/media in one transaction. */
 export function deleteSavedGames(): Promise<void> {
   requireGameControl();
