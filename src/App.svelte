@@ -25,34 +25,41 @@
   import type { AppUpdate } from './services/appUpdates';
   import ActionButton from './components/ActionButton.svelte';
   import BackupIconButton from './components/BackupIconButton.svelte';
-  import PreferenceToggle from './components/PreferenceToggle.svelte';
-  import NumberRadioSetting from './components/NumberRadioSetting.svelte';
-  import TimerRing from './components/TimerRing.svelte';
-  import AnswerReveal from './components/AnswerReveal.svelte';
-  import QuestionTeams from './components/QuestionTeams.svelte';
-  import ShootoutScoreboard from './components/ShootoutScoreboard.svelte';
   import ConfirmationModal from './components/ConfirmationModal.svelte';
   import QuestionHistoryModal from './components/QuestionHistoryModal.svelte';
+  import HomeScreen from './components/screens/HomeScreen.svelte';
+  import SetupScreen from './components/screens/SetupScreen.svelte';
+  import BoardScreen from './components/screens/BoardScreen.svelte';
+  import PreQuestionScreen from './components/screens/PreQuestionScreen.svelte';
+  import QuestionScreen from './components/screens/QuestionScreen.svelte';
+  import ScoringScreen from './components/screens/ScoringScreen.svelte';
+  import CorrectionScreen from './components/screens/CorrectionScreen.svelte';
+  import TieIntroScreen from './components/screens/TieIntroScreen.svelte';
+  import TieReadyScreen from './components/screens/TieReadyScreen.svelte';
+  import TieQuestionScreen from './components/screens/TieQuestionScreen.svelte';
+  import TieScoringScreen from './components/screens/TieScoringScreen.svelte';
+  import TieCorrectionScreen from './components/screens/TieCorrectionScreen.svelte';
+  import ResultScreen from './components/screens/ResultScreen.svelte';
   import type { ConfirmationHandle, ConfirmationOptions } from './types/confirmation';
-  import CategoryPicker from './components/CategoryPicker.svelte';
   import type { CategoryCatalog } from './types/catalog';
   import { playableCategories } from './services/categoryCatalog';
   import { acquireGameControl, requestGameControl, releaseGameControl, hasGameControl, observeGameControl, onTransferRequest } from './services/tabControl';
-  import QuestionMedia from './components/QuestionMedia.svelte';
-  import { assignBalanced, assignBalancedAvoiding, selectTiebreakersAvoiding, selectRandomCategoryIds } from './engine/assignment';
+  import { assignBalancedAvoiding, selectTiebreakersAvoiding, selectRandomCategoryIds } from './engine/assignment';
+  import type { assignBalanced } from './engine/assignment';
   import { opposite } from './engine/rules';
-  import { available, togglePower, selectOwnTile, cancelSelection, POWER_LABELS } from './engine/lifelines';
+  import { togglePower, selectOwnTile, cancelSelection } from './engine/lifelines';
   import type { Power } from './types/game';
   import { openSelectedQuestion, showAnswer } from './engine/lifecycle';
   import { confirmScoring, beginCorrection, cancelCorrection, setCorrectionOutcome, confirmCorrection } from './engine/correction';
   import { tickTimer } from './engine/timer';
   import { withTimerCheckpoint, pauseQuestionTimer, restorePausedSession } from './engine/timerSession';
-  import { createTieState, tieStarter, tieQuestion, beginTie, openTieQuestion, returnToTiePreparation, revealTieAnswer, confirmTieAnswer, resumeEarlyDraw, beginTieCorrection, setTieCorrection, cancelTieCorrection, confirmTieCorrection } from './engine/tiebreaker';
+  import { createTieState, tieQuestion, beginTie, openTieQuestion, returnToTiePreparation, revealTieAnswer, confirmTieAnswer, resumeEarlyDraw, beginTieCorrection, setTieCorrection, cancelTieCorrection, confirmTieCorrection } from './engine/tiebreaker';
   import { readSession, saveSession, saveSessionAndMarkQuestionUsed, installImportedSession, pruneUnusedMedia, readPreparation, savePreparationWithQuestionHistory, clearPreparation, deleteSavedGames, readQuestionHistory, clearQuestionHistory, mergeQuestionHistory } from './services/storage';
   import { exportBackup, parseBackup } from './services/backup';
   import { prepareGameAssets } from './services/preparation';
   import { validateImageBlob } from './services/imageValidation';
   import { loadSetupPreferences, saveSetupPreferences } from './services/settings';
+  import { formatNumber } from './services/formatting';
   import type { Category, Outcome, Session, TeamId } from './types/game';
   import { loadCategoryCatalog, loadSelectedQuestions, loadTiebreakerQuestions } from './services/questionBank';
   import { parseQuestionHistory, resetQuestionPools } from './services/questionHistory.mjs';
@@ -72,8 +79,8 @@
     try {
       await deleteSavedGames();
       clearGameState();
-      aName='فريق التحدي'; bName='فريق المعرفة';
-      aColor=palette[0]; bColor=palette[1];
+      teamAName='فريق التحدي'; teamBName='فريق المعرفة';
+      teamAColor=palette[0]; teamBColor=palette[1];
       timerEnabled=true; tieLimit=5; categoryCount=6; selectedCategoryIds=[];
       draftStarter=Math.random()<0.5?'A':'B'; screen='setup';
       await refreshCategories();
@@ -93,8 +100,8 @@
       usedQuestionCount = history.used.length;
       usedQuestionIds = history.used;
       categories = playableCategories(catalog);
-      selectedCategoryIds = selectedCategoryIds.filter(id => categories.some(c => c.id === id)).slice(0, categoryCount);
-    } catch (e) { error = e instanceof Error ? e.message : 'تعذر تحميل التصنيفات'; }
+      selectedCategoryIds = selectedCategoryIds.filter(id => categories.some(category => category.id === id)).slice(0, categoryCount);
+    } catch (cause) { error = cause instanceof Error ? cause.message : 'تعذر تحميل التصنيفات'; }
     finally { categoriesLoading = false; }
   }
   function selectCategory(id: string) {
@@ -124,7 +131,7 @@
   let game: Session | null = $state.raw(null);
   let pendingSave: Session | null = $state.raw(null);
   let screen: 'home'|'setup'|'board'|'prequestion'|'question'|'scoring'|'correction'|'tie-intro'|'tie-ready'|'tie-question'|'tie-scoring'|'tie-correction'|'result' = $state('home');
-  let aName=$state('فريق التحدي'); let bName=$state('فريق المعرفة');
+  let teamAName=$state('فريق التحدي'); let teamBName=$state('فريق المعرفة');
   let timerEnabled=$state(true); let tieLimit=$state(5);
   let confirmationModal=$state<ConfirmationHandle>();
   let questionHistoryModal=$state<{show:()=>Promise<void>;dismiss:()=>void}>();
@@ -147,22 +154,22 @@
       return true;
     } finally {confirmationPending=false;finish();}
   }
-  let aColor=$state('#2563EB'); let bColor=$state('#DC2626');
+  let teamAColor=$state('#2563EB'); let teamBColor=$state('#DC2626');
   const palette=['#2563EB','#DC2626','#16A34A','#FACC15','#9333EA'];
   // LocalStorage holds only setup preferences, never the authoritative score or game.
   const restoredSetup = loadSetupPreferences();
   if (restoredSetup) {
-    aName = restoredSetup.teamAName; bName = restoredSetup.teamBName;
+    teamAName = restoredSetup.teamAName; teamBName = restoredSetup.teamBName;
     const restoredAColor = palette.includes(restoredSetup.teamAColor) ? restoredSetup.teamAColor : palette[0];
-    aColor = restoredAColor;
-    bColor = palette.includes(restoredSetup.teamBColor) && restoredSetup.teamBColor !== restoredAColor
+    teamAColor = restoredAColor;
+    teamBColor = palette.includes(restoredSetup.teamBColor) && restoredSetup.teamBColor !== restoredAColor
       ? restoredSetup.teamBColor : palette.find(color=>color!==restoredAColor)!;
     timerEnabled = restoredSetup.timerEnabled; tieLimit = restoredSetup.tieLimit;
     categoryCount = restoredSetup.categoryCount; selectedCategoryIds = restoredSetup.categoryIds;
   }
   $effect(() => {
-    saveSetupPreferences({ teamAName: aName, teamBName: bName, teamAColor: aColor,
-      teamBColor: bColor, timerEnabled, tieLimit: Number(tieLimit), categoryCount,
+    saveSetupPreferences({ teamAName, teamBName, teamAColor,
+      teamBColor, timerEnabled, tieLimit: Number(tieLimit), categoryCount,
       categoryIds: selectedCategoryIds });
   });
   let waitingUpdate=$state.raw<AppUpdate>();
@@ -247,8 +254,7 @@
     await clearPreparation(); preparationAvailable=false;
     preparationMessage=''; screen='home';
   }
-  let active=$derived.by(() => game?.tiles.find(t=>t.question.id===game?.activeId));
-  let activeTeam=$derived.by(() => game?.teams[game.turn]);
+  let active=$derived.by(() => game?.tiles.find(tile=>tile.question.id===game?.activeId));
   let savedSummary=$state('');
   async function deleteSavedGame() {
     if(screen!=='home' || busy || !await requestConfirmation({title:'حذف اللعبة المحفوظة',message:'هل تريد حذف اللعبة المحفوظة وأي تحضير غير مكتمل؟ لا يمكن التراجع عن الحذف. ستبقى أسماء الفرق والإعدادات محفوظة.',confirmLabel:'حذف اللعبة'}))return;
@@ -286,7 +292,7 @@
       let imported;
       try{imported=parseQuestionHistory(JSON.parse(await file.text()));}
       catch{throw new Error('ملف سجل الأسئلة غير صالح.');}
-      if(!await requestConfirmation({title:'استيراد سجل الأسئلة',message:`سيتم دمج ${western(imported.used.length)} سؤالًا من الملف مع السجل الحالي. لن تتأثر اللعبة المحفوظة. هل تريد المتابعة؟`,confirmLabel:'دمج السجل'}))return;
+      if(!await requestConfirmation({title:'استيراد سجل الأسئلة',message:`سيتم دمج ${formatNumber(imported.used.length)} سؤالًا من الملف مع السجل الحالي. لن تتأثر اللعبة المحفوظة. هل تريد المتابعة؟`,confirmLabel:'دمج السجل'}))return;
       const merged=await mergeQuestionHistory(imported);
       usedQuestionCount=merged.used.length;usedQuestionIds=merged.used;
     }catch(cause){questionHistoryModal?.dismiss();error=cause instanceof Error && cause.message.startsWith('ملف سجل الأسئلة')?cause.message:'تعذر استيراد سجل الأسئلة. أعد المحاولة.';}
@@ -295,12 +301,11 @@
   $effect(() => {
     if(screen!=='home' || controlState!=='owner')return;
     void Promise.all([readSession(),readQuestionHistory()]).then(([saved,history])=>{
-      savedSummary=saved?`${saved.teams.A.name} × ${saved.teams.B.name} · ${western(saved.tiles.filter(tile=>tile.completed).length)} / ${western(saved.tiles.length)}`:'';
+      savedSummary=saved?`${saved.teams.A.name} × ${saved.teams.B.name} · ${formatNumber(saved.tiles.filter(tile=>tile.completed).length)} / ${formatNumber(saved.tiles.length)}`:'';
       usedQuestionCount=history.used.length;
       usedQuestionIds=history.used;
     }).catch(()=>{error='تعذر قراءة اللعبة المحفوظة؛ لن يتم حذفها. استخدم إعادة المحاولة أو استورد نسخة احتياطية.';});
   });
-  function western(value:number):string { return new Intl.NumberFormat('en-US').format(value); }
   async function takeControl() {
     takingControl = true; error = '';
     try {
@@ -396,12 +401,12 @@
       return;
     }
     if (selectedCategoryIds.length !== categoryCount) {
-      error = `اختر ${western(categoryCount)} تصنيفات قبل بدء اللعبة`;
+      error = `اختر ${formatNumber(categoryCount)} تصنيفات قبل بدء اللعبة`;
       return;
     }
-    if(aColor===bColor){error='يجب أن يكون لكل فريق لون مختلف';return;}
+    if(teamAColor===teamBColor){error='يجب أن يكون لكل فريق لون مختلف';return;}
     error = '';
-    const chosen = categories.filter(c => selectedCategoryIds.includes(c.id));
+    const chosen = categories.filter(category => selectedCategoryIds.includes(category.id));
     let tiles: ReturnType<typeof assignBalanced>;
     try {
       busy = true;
@@ -415,26 +420,26 @@
       const selectedTies=tieSelection.questions;
       const nextHistory=resetQuestionPools(history,[...normalSelection.resetIds,...tieSelection.resetIds]);
       const first = draftStarter;
-      const next:Session={version:1,teams:{ A:{id:'A',name:aName.trim()||'فريق التحدي',color:aColor,score:0,used:[]},B:{id:'B',name:bName.trim()||'فريق المعرفة',color:bColor,score:0,used:[]} },categories:chosen,tiles,turn:first,timerEnabled,tieLimit,phase:'board',tie:createTieState(selectedTies,tieLimit,first)};
+      const next:Session={version:1,teams:{ A:{id:'A',name:teamAName.trim()||'فريق التحدي',color:teamAColor,score:0,used:[]},B:{id:'B',name:teamBName.trim()||'فريق المعرفة',color:teamBColor,score:0,used:[]} },categories:chosen,tiles,turn:first,timerEnabled,tieLimit,phase:'board',tie:createTieState(selectedTies,tieLimit,first)};
       const savedHistory=await savePreparationWithQuestionHistory(next,nextHistory);usedQuestionCount=savedHistory.used.length;usedQuestionIds=savedHistory.used;preparationAvailable=true;
       await completePreparation(next);
-    } catch (e) { error=e instanceof DOMException && e.name==='AbortError'?'':e instanceof Error?e.message:'تعذر تجهيز اللعبة'; }
+    } catch (cause) { error=cause instanceof DOMException && cause.name==='AbortError'?'':cause instanceof Error?cause.message:'تعذر تجهيز اللعبة'; }
     finally {busy=false;preparationMessage='';}
   }
   async function choose(id:string) {
     if(!game||busy) return;
     try { if(await persist(selectOwnTile({...game,boardScrollY:window.scrollY},id))) screen='prequestion'; }
-    catch(e) { error=e instanceof Error?e.message:'تعذر اختيار السؤال'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر اختيار السؤال'; }
   }
   async function usePower(power: Power, actor: TeamId) {
     if(!game||busy) return;
     try { await persist(togglePower(game,power,actor)); }
-    catch(e) { error=e instanceof Error?e.message:'تعذر تفعيل القوة'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر تفعيل القوة'; }
   }
   async function backToBoard() {
     if(!game||busy) return;
     try { if(await persist(cancelSelection(game))) screen='board'; }
-    catch(e) { error=e instanceof Error?e.message:'تعذر العودة'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر العودة'; }
   }
   async function openQuestion() {
     if (!game || busy) return;
@@ -445,11 +450,14 @@
     if (!game || !game.timer || !game.timerEnabled || busy) return;
     if (await persist(withTimerCheckpoint(game, { ...game.timer, paused: pause }))) lastTick=0;
   }
+  /** The timer button flips between running and paused. */
+  function toggleTimer() { void updateTimer(!paused); }
   async function reveal() {
     if (!game || busy) return;
     try { if (await persist(showAnswer(game))) { screen='scoring'; selectedOutcome=undefined; } }
     catch { error='لم يسمح بعد بعرض الإجابة.'; }
   }
+  function selectOutcome(outcome: Outcome) { selectedOutcome=outcome; }
   async function confirm() {
     if (!game || !active || !selectedOutcome || busy) return;
     try {
@@ -475,17 +483,17 @@
   async function undo() {
     if (!game || busy || !await requestConfirmation({title:'تصحيح النتيجة',message:'هل تريد التراجع عن آخر نتيجة لتصحيحها؟',confirmLabel:'فتح التصحيح'})) return;
     try { if (await persist(beginCorrection(game))) screen='correction'; }
-    catch(e) { error=e instanceof Error?e.message:'تعذر التراجع'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر التراجع'; }
   }
   async function updateCorrection(outcome: Outcome) {
     if (!game || busy) return;
     try { await persist(setCorrectionOutcome(game, outcome)); }
-    catch(e) { error=e instanceof Error?e.message:'تعذر تغيير الإجابة'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر تغيير الإجابة'; }
   }
   async function finishCorrection(save: boolean) {
     if (!game || busy) return;
     try { const next=save?confirmCorrection(game):cancelCorrection(game); if(await persist(next))screen=next.phase as typeof screen; }
-    catch(e) { error=e instanceof Error?e.message:'تعذر إتمام التصحيح'; }
+    catch(cause) { error=cause instanceof Error?cause.message:'تعذر إتمام التصحيح'; }
   }
   /** Restore both timer copies from their persisted checkpoint, never from elapsed wall time. */
   async function resume() {
@@ -509,6 +517,8 @@
     }
     screen='home';
   }
+  /** Return from the board's "continue question" button to the saved question phase. */
+  function resumePendingQuestion() { screen=game!.phase as typeof screen; }
   $effect(() => {
     if (screen !== 'board' || !game) return;
     const position = game.boardScrollY ?? 0;
@@ -532,19 +542,23 @@
     if (!game || busy) return;
     if (await persist(pauseQuestionTimer(game))) screen='board';
   }
-  async function tieAction(change:(g:Session)=>Session) {
+  async function tieAction(change:(session:Session)=>Session) {
     if(!game||busy)return;
     try { const next=change(game); if(await persist(next)) screen=next.phase as typeof screen; }
-    catch(e) {error=e instanceof Error?e.message:'تعذر تحديث الجولة الفاصلة';}
+    catch(cause) {error=cause instanceof Error?cause.message:'تعذر تحديث الجولة الفاصلة';}
   }
   async function openNextTieQuestion(){
     if(!game?.tie||busy)return;
     try{const question=tieQuestion(game.tie);if(!question)throw new Error('السؤال الفاصل غير متاح');const next=openTieQuestion(game);if(await persistUsed(next,question.id))screen=next.phase as typeof screen;}
-    catch(e){error=e instanceof Error?e.message:'تعذر فتح السؤال الفاصل';}
+    catch(cause){error=cause instanceof Error?cause.message:'تعذر فتح السؤال الفاصل';}
   }
   async function tieExit() { if(await requestConfirmation({title:'العودة للاستعداد',message:'العودة إلى استعداد الجولة الفاصلة مع حفظ الوقت؟',confirmLabel:'العودة للاستعداد'})) await tieAction(returnToTiePreparation); }
   async function tieEnd() { await endGameEarly(); }
   async function tieUndo() { if(await requestConfirmation({title:'تصحيح السؤال الفاصل',message:'التراجع عن آخر نتيجة فاصلة؟',confirmLabel:'فتح التصحيح'})) await tieAction(beginTieCorrection); }
+  function confirmTieOutcome() {
+    if(selectedOutcome)void tieAction(session=>confirmTieAnswer(session,selectedOutcome!)).then(()=>{selectedOutcome=undefined;});
+  }
+  function selectTieCorrection(outcome: Outcome) { void tieAction(session=>setTieCorrection(session,outcome)); }
   // One stable interval; changes to reactive game state must not restart the clock.
   // The elapsed clock is reset explicitly whenever a timer starts or is paused.
   $effect(() => {
@@ -636,70 +650,35 @@
   {#if preparationMessage}<div class="card" role="status">{preparationMessage}</div>{/if}
   {#if preparationAvailable && screen==='home'}<div class="actions"><ActionButton label="متابعة التحضير" onclick={continuePreparation} disabled={busy}/><ActionButton label="إلغاء التحضير" secondary onclick={cancelPreparation} disabled={busy}/></div>{/if}
   {#if screen==='home'}
-    {#if savedSummary}<section class="card saved-game-summary" aria-label="اللعبة المحفوظة"><h2>اللعبة المحفوظة</h2><p>{savedSummary}</p><div class="saved-game-delete"><ActionButton label="حذف اللعبة المحفوظة" secondary onclick={deleteSavedGame} disabled={busy || confirmationPending}/></div></section>{/if}
-    <section class="hero card"><span class="eyebrow">لعبة معلومات لفريقين</span><h1>تحدي المعرفة</h1><p>تحدّوا معلوماتكم في منافسة بين فريقين، واستخدموا القوى الخاصة لقلب النتيجة وحسم الفوز.</p><div class="actions"><ActionButton label="لعبة جديدة" onclick={newSetup}/>{#if savedSummary}<ActionButton label="متابعة اللعبة المحفوظة" secondary onclick={resume}/>{/if}</div></section>
+    <HomeScreen {savedSummary} deleteDisabled={busy || confirmationPending} onNewGame={newSetup} onResume={resume} onDeleteSaved={deleteSavedGame}/>
   {:else if screen==='setup'}
-    <section class="card"><h1>إعداد اللعبة</h1><div class="form-grid"><label>اسم الفريق الأول<input bind:value={aName} maxlength="35"/></label><label>اسم الفريق الثاني<input bind:value={bName} maxlength="35"/></label></div><NumberRadioSetting title="حد الجولة الفاصلة" description="اختر عدد المحاولات لكل فريق في الجولة الفاصلة. إجابة صحيحة تساوي نقطة فاصلة، والتساوي بعد جميع المحاولات يعني التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
-      <PreferenceToggle title="مؤقت الإجابة" description="دقيقة واحدة (60 ثانية) للإجابة، ثم 15 ثانية لفرصة الفريق الآخر. عند الإيقاف تُلعب الأسئلة دون مؤقت." bind:checked={timerEnabled}/>
-      <div class="team-color-setup"><fieldset><legend>لون الفريق الأول</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={aColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={bColor===color} onclick={()=>aColor=color} aria-label={`لون الفريق الأول ${color}`} aria-pressed={aColor===color}></button>{/each}</div></fieldset><fieldset><legend>لون الفريق الثاني</legend><div class="color-swatches">{#each palette as color}<button type="button" class:color-selected={bColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={aColor===color} onclick={()=>bColor=color} aria-label={`لون الفريق الثاني ${color}`} aria-pressed={bColor===color}></button>{/each}</div></fieldset></div><p class="muted">دور اختيار التصنيف: {draftTurn === 'A' ? aName : bName}</p><p class="muted">اختر تصنيفاتكم المفضلة، ثم ابدأوا التحدي.</p><div class="category-picker"><h2>عدد التصنيفات</h2><div class="choices category-count-options">{#each [4,6,8] as count}<button class:selected={categoryCount===count} aria-pressed={categoryCount===count} onclick={()=>setCategoryCount(count as 4|6|8)}>{western(count)}</button>{/each}</div><div class="category-selection-toolbar"><h2 aria-live="polite">اختر {western(categoryCount)} تصنيفات ({western(selectedCategoryIds.length)} محددة)</h2><div class="category-selection-actions"><ActionButton label="اختيار عشوائي" secondary onclick={randomizeCategories} disabled={busy || categoriesLoading || categories.length < categoryCount}/><ActionButton label="إلغاء تحديد الكل" secondary onclick={clearSelectedCategories} disabled={busy || categoriesLoading || selectedCategoryIds.length === 0}/></div></div>{#if !categoriesLoading && categories.length < categoryCount}<p class="muted" role="status">لا توجد تصنيفات فرعية كافية لاختيار {western(categoryCount)} تصنيفات.</p>{/if}{#if categoriesLoading}<p>تحميل التصنيفات…</p>{:else}{#if catalog}<CategoryPicker {catalog} selectedIds={selectedCategoryIds} {usedQuestionIds} {tiebreakerCount} limit={categoryCount} onToggle={selectCategory}/>{/if}{/if}</div>{#if !categoriesLoading && tiebreakerCount < tieLimit * 2}<p class="muted" role="status">لا يمكن إنشاء لعبة بعد: يلزم {western(tieLimit * 2)} سؤالًا فاصلًا على الأقل لعدد المحاولات المحدد.</p>{/if}<div class="actions"><ActionButton label="إنشاء اللعبة" onclick={start} disabled={busy || categoriesLoading || selectedCategoryIds.length!==categoryCount || tiebreakerCount < tieLimit * 2}/><ActionButton label="الرئيسية" onclick={goHome} secondary/></div></section>
+    <SetupScreen bind:teamAName bind:teamBName bind:teamAColor bind:teamBColor bind:tieLimit bind:timerEnabled
+      {palette} {draftTurn} {categoryCount} {selectedCategoryIds} playableCategoryCount={categories.length} {categoriesLoading} {catalog}
+      {usedQuestionIds} {tiebreakerCount} {busy}
+      onSetCategoryCount={setCategoryCount} onRandomize={randomizeCategories} onClearSelection={clearSelectedCategories}
+      onToggleCategory={selectCategory} onStart={start} onHome={goHome}/>
   {:else if screen==='board' && game}
-    {#if game.activeId}<div class="pending-question"><ActionButton label="متابعة السؤال" onclick={()=>screen=game!.phase as typeof screen}/></div>{/if}
-    <div class="scoreboard"><div style:--team-color={game.teams.A.color} class="team"><span>{game.teams.A.name}</span><strong>{western(game.teams.A.score)}</strong></div><div style:--team-color={game.teams.B.color} class="team"><span>{game.teams.B.name}</span><strong>{western(game.teams.B.score)}</strong></div></div>
-    <div class="turn card">دور الاختيار: <strong style:color={activeTeam?.color}>{activeTeam?.name}</strong></div>
-    <details class="card powers"><summary>القوى الخاصة</summary><div class="power-grid">
-      {#each ['risk','gift'] as power}
-        {@const code = power as Power}
-        <button class:power-active={game.activePower===code} class="power-button" disabled={!available(game,code,game.turn)&&!(game.activePower===code&&game.activePowerTeam===game.turn)} onclick={()=>usePower(code,game!.turn)}>{POWER_LABELS[code]} {game.teams[game.turn].used.includes(code)?'✓ مستخدمة':game.activePower===code?'— إلغاء':''}</button>
-      {/each}
-    </div>{#if game.activePower==='gift'}<p class="power-notice">تم منح الفريق الآخر 200 نقطة مؤقتًا. اختر سؤالًا بقيمة 600 فقط.</p>{/if}</details>
-    <div class="board">{#each game.categories as cat}<section class="category card"><div class="category-banner" style:background-image={cat.image?`linear-gradient(#12131688,#121316cc),url('${cat.image}')`:undefined}><h2>{cat.name}</h2></div><div class="tile-labels"><span>{game.teams.A.name}</span><span>{game.teams.B.name}</span></div><div class="tiles">{#each [200,400,600] as p}{#each ['A','B'] as owner}{@const tile=game.tiles.find(t=>t.question.categoryId===cat.id && t.question.points===p && t.owner===owner)}<button class:completed={tile?.completed} class:current={game.turn===owner} class="tile" class:light-team={game.teams[owner as TeamId].color==='#FACC15'} style:--tile-color={game.teams[owner as TeamId].color} disabled={busy||!!game.activeId||!tile||tile.completed||owner!==game.turn||(game.activePower==='gift' && p!==600)} onclick={()=>tile&&choose(tile.question.id)}>{tile?.completed?'✓':western(p)}</button>{/each}{/each}</div></section>{/each}</div>
-    <div class="actions">{#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={undo} disabled={busy}/>{/if}<ActionButton label="الرئيسية" secondary onclick={goHome}/><ActionButton label="إنهاء اللعبة" secondary onclick={endGameEarly}/></div>
+    <BoardScreen {game} {busy} onResumeQuestion={resumePendingQuestion} onUsePower={usePower} onChooseTile={choose} onUndo={undo} onHome={goHome} onEndGame={endGameEarly}/>
   {:else if screen==='prequestion' && game && active}
-    <section class="card question"><span class="eyebrow">قبل عرض السؤال</span><h1>{game.categories.find(c=>c.id===active?.question.categoryId)?.name} · {western(active.question.points)}</h1><p>سيتم كشف السؤال عند الضغط على الزر التالي.</p>
-      <div class="power-notice">{game.activePower?`القوة النشطة: ${POWER_LABELS[game.activePower]}`:'لا توجد قوة نشطة'}</div>
-      <div class="power-grid"><button class="power-button" class:power-active={game.activePower==='steal'} disabled={!available(game,'steal',opposite(game.turn)) && game.activePower!=='steal'} onclick={()=>usePower('steal',opposite(game!.turn))}>خطف السؤال — {game.teams[opposite(game.turn)].name} {game.activePower==='steal'?'(إلغاء)':''}</button></div>
-      {#if game.activePower==='steal'}<p class="muted">تم قفل السؤال. الفريق الخاطف يجيب أولًا. إذا أخطأ وأجاب صاحب السؤال إجابة صحيحة، يحصل صاحب السؤال على قيمة السؤال مع 200 نقطة إضافية.</p>{/if}
-      <div class="actions"><ActionButton label="عرض السؤال" onclick={openQuestion} disabled={busy}/><ActionButton label="العودة للوحة" secondary onclick={pendingBoard}/><ActionButton label="إلغاء الاختيار" secondary onclick={backToBoard} disabled={busy || game.activePower==='steal'}/><ActionButton label="الرئيسية" secondary onclick={goHome}/><ActionButton label="إنهاء اللعبة" secondary onclick={endGameEarly}/></div></section>
+    <PreQuestionScreen {game} {active} {busy} onUsePower={usePower} onOpenQuestion={openQuestion} onBackToBoard={pendingBoard} onCancelSelection={backToBoard} onHome={goHome} onEndGame={endGameEarly}/>
   {:else if screen==='question' && game && active}
-    <section class="card question"><QuestionTeams teams={game.teams} owner={active.owner} firstResponder={game.activePower==='steal'?game.activePowerTeam??active.owner:active.owner} timer={game.timerEnabled?game.timer:undefined} showAnswerTurn/><span class="eyebrow">{game.categories.find(c=>c.id===active?.question.categoryId)?.name} · {western(active.question.points)}</span><h1>{active.question.question}</h1>{#if active.question.image}<QuestionMedia path={active.question.image} alt={active.question.imageAlt} onOpenChange={handleMedia}/>{/if}{#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]} · {game.teams[game.activePowerTeam!].name}</div>{/if}{#if game.timerEnabled && game.timer}<TimerRing timer={game.timer} onToggle={()=>updateTimer(!paused)} disabled={busy} primaryLabel={game.activePower==='steal'?'وقت الفريق الخاطف':'وقت الإجابة الأساسي'}/>{/if}<div class="actions"><ActionButton label="إظهار الإجابة" onclick={reveal} disabled={busy}/><ActionButton label="الرئيسية" secondary onclick={goHome}/></div></section>
+    <QuestionScreen {game} {active} {busy} onToggleTimer={toggleTimer} onMediaOpenChange={handleMedia} onReveal={reveal} onHome={goHome}/>
   {:else if screen==='scoring' && game && active}
-    <section class="card question"><QuestionTeams teams={game.teams} owner={active.owner}/><span class="eyebrow">تأكيد الإجابة</span><h1>{active.question.question}</h1>{#if active.question.image}<QuestionMedia path={active.question.image} alt={active.question.imageAlt} onOpenChange={handleMedia}/>{/if}<AnswerReveal answer={active.question.answer}/>{#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{game.activePower==='risk'?' — مضاعفة النقاط عند النجاح، وخصم قيمة السؤال عند عدم النجاح':game.activePower==='gift'?' — 200 نقطة مُنحت مسبقًا، والمكافأة تعتمد على الإجابة':' — الفريق الخاطف أجاب أولًا'}</div>{/if}<h2>من أجاب بشكل صحيح؟</h2><div class="choices">{#each [{id:'A' as Outcome,text:game.teams.A.name},{id:'B' as Outcome,text:game.teams.B.name},{id:'neither' as Outcome,text:'لا أحد'}] as option}<button class:selected={selectedOutcome===option.id} aria-pressed={selectedOutcome===option.id} onclick={()=>selectedOutcome=option.id}>{option.text}</button>{/each}</div><div class="confirm-score-action"><ActionButton label="تأكيد النتيجة" onclick={confirm} disabled={!selectedOutcome||busy}/></div></section>
+    <ScoringScreen {game} {active} {busy} {selectedOutcome} onSelectOutcome={selectOutcome} onMediaOpenChange={handleMedia} onConfirm={confirm}/>
   {:else if screen==='tie-intro' && game?.tie}
-    <section class="card question"><span class="eyebrow">الجولة الفاصلة</span><h1>تعادل الفريقان</h1><p>{#if game.tie.format==='shootout'}لكل فريق {western(game.tieLimit)} محاولات بالتناوب. يجيب صاحب المحاولة فقط خلال 60 ثانية عند تفعيل المؤقت. تحسم الجولة عندما يستحيل اللحاق بالمتصدر، والتساوي بعد جميع المحاولات يعني التعادل. يتم اختيار الفريق الأول عشوائيًا عند البدء.{:else}أول إجابة صحيحة تحسم الجولة المحفوظة القديمة.{/if} لا تتغير النقاط الأصلية.</p><div class="actions"><ActionButton label="بدء الجولة الفاصلة" onclick={()=>tieAction(beginTie)}/><ActionButton label="إنهاء بالتعادل" secondary onclick={tieEnd}/>{#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={undo}/>{/if}</div></section>
+    <TieIntroScreen {game} tie={game.tie} onBegin={()=>tieAction(beginTie)} onEndAsDraw={tieEnd} onUndo={undo}/>
   {:else if screen==='tie-ready' && game?.tie}
-    <section class="card question"><span class="eyebrow">الجولة الفاصلة</span><h1>السؤال {western(game.tie.confirmed.length+1)} من {western(game.tie.questions.length)}</h1><ShootoutScoreboard {game}/><p>الفريق الذي يبدأ: <strong style:color={game.teams[tieStarter(game.tie)].color}>{game.teams[tieStarter(game.tie)].name}</strong></p><div class="actions"><ActionButton label={game.tie.pending?'متابعة السؤال':'السؤال التالي'} onclick={openNextTieQuestion}/>{#if !game.tie.pending && game.tie.correctionEligible !== false && game.tie.confirmed.length>0}<ActionButton label="تصحيح آخر سؤال فاصل" secondary onclick={tieUndo}/>{/if}<ActionButton label="إنهاء بالتعادل" secondary onclick={tieEnd}/><ActionButton label="الرئيسية" secondary onclick={goHome}/>{#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={undo}/>{/if}</div></section>
+    <TieReadyScreen {game} tie={game.tie} onOpenNext={openNextTieQuestion} onTieUndo={tieUndo} onEndAsDraw={tieEnd} onHome={goHome} onUndo={undo}/>
   {:else if screen==='tie-question' && game?.tie}
-    <section class="card question"><span class="eyebrow">السؤال الفاصل {western(game.tie.confirmed.length+1)} من {western(game.tie.questions.length)}</span><h1>{tieQuestion(game.tie)?.question}</h1>{#if tieQuestion(game.tie)?.image}<QuestionMedia path={tieQuestion(game.tie)!.image!} alt={tieQuestion(game.tie)?.imageAlt} onOpenChange={handleMedia}/>{/if}<QuestionTeams teams={game.teams} owner={tieStarter(game.tie)} ownerLabel="صاحب المحاولة" timer={game.timerEnabled?game.timer:undefined} showAnswerTurn/>{#if game.timerEnabled && game.timer}<TimerRing timer={game.timer} onToggle={()=>updateTimer(!paused)} disabled={busy} primaryLabel={game.activePower==='steal'?'وقت الفريق الخاطف':'وقت الإجابة الأساسي'}/>{/if}<div class="actions"><ActionButton label="إظهار الإجابة" disabled={busy} onclick={()=>tieAction(revealTieAnswer)}/><ActionButton label="العودة للاستعداد" secondary onclick={tieExit}/><ActionButton label="إنهاء بالتعادل" secondary onclick={tieEnd}/>{#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={undo}/>{/if}</div></section>
+    <TieQuestionScreen {game} tie={game.tie} {busy} onToggleTimer={toggleTimer} onMediaOpenChange={handleMedia} onReveal={()=>tieAction(revealTieAnswer)} onBackToPreparation={tieExit} onEndAsDraw={tieEnd} onUndo={undo}/>
   {:else if screen==='tie-scoring' && game?.tie}
-    <section class="card question"><span class="eyebrow">حسم السؤال الفاصل</span><h1>{tieQuestion(game.tie)?.question}</h1>{#if tieQuestion(game.tie)?.image}<QuestionMedia path={tieQuestion(game.tie)!.image!} alt={tieQuestion(game.tie)?.imageAlt} onOpenChange={handleMedia}/>{/if}<AnswerReveal answer={tieQuestion(game.tie)?.answer ?? ''}/><p class="muted">{game.tie.format==='shootout'?'يجيب صاحب المحاولة فقط. ':''}لا تتغير النقاط الأصلية.</p><div class="choices">{#each (game.tie.format==='shootout'?[{id:tieStarter(game.tie) as Outcome,text:'إجابة صحيحة'},{id:'neither' as Outcome,text:'إجابة خاطئة'}]:[{id:'A' as Outcome,text:game.teams.A.name},{id:'B' as Outcome,text:game.teams.B.name},{id:'neither' as Outcome,text:'لا أحد'}]) as option}<button class:selected={selectedOutcome===option.id} aria-pressed={selectedOutcome===option.id} onclick={()=>selectedOutcome=option.id}>{option.text}</button>{/each}</div><div class="actions"><ActionButton label="تأكيد النتيجة" disabled={!selectedOutcome||busy} onclick={()=>{if(selectedOutcome)void tieAction(g=>confirmTieAnswer(g,selectedOutcome!)).then(()=>{selectedOutcome=undefined;});}}/><ActionButton label="إنهاء بالتعادل" secondary onclick={tieEnd}/></div></section>
+    <TieScoringScreen {game} tie={game.tie} {busy} {selectedOutcome} onSelectOutcome={selectOutcome} onMediaOpenChange={handleMedia} onConfirm={confirmTieOutcome} onEndAsDraw={tieEnd}/>
   {:else if screen==='tie-correction' && game?.tie?.correction}
-    <section class="card question"><span class="eyebrow">تصحيح آخر نتيجة فاصلة</span><h1>{game.tie.questions[game.tie.confirmed.length-1]?.question}</h1><AnswerReveal answer={game.tie.questions[game.tie.confirmed.length-1]?.answer ?? ''}/><QuestionTeams teams={game.teams} owner={game.tie.confirmed.length % 2 === 1 ? game.tie.first : opposite(game.tie.first)} ownerLabel="صاحب المحاولة"/><div class="choices">{#each (game.tie.format==='shootout'?[{id:(game.tie.confirmed.length % 2 === 1 ? game.tie.first : opposite(game.tie.first)) as Outcome,text:'إجابة صحيحة'},{id:'neither' as Outcome,text:'إجابة خاطئة'}]:[{id:'A' as Outcome,text:game.teams.A.name},{id:'B' as Outcome,text:game.teams.B.name},{id:'neither' as Outcome,text:'لا أحد'}]) as option}<button class:selected={game.tie.correction.selected===option.id} aria-pressed={game.tie.correction.selected===option.id} onclick={()=>tieAction(g=>setTieCorrection(g,option.id))}>{option.text}</button>{/each}</div><div class="actions"><ActionButton label="تأكيد التصحيح" disabled={!game.tie.correction.selected||busy} onclick={()=>tieAction(confirmTieCorrection)}/><ActionButton label="إلغاء التصحيح" secondary onclick={()=>tieAction(cancelTieCorrection)}/></div></section>
+    <TieCorrectionScreen {game} tie={game.tie} {busy} onSelectOutcome={selectTieCorrection} onConfirm={()=>tieAction(confirmTieCorrection)} onCancel={()=>tieAction(cancelTieCorrection)}/>
   {:else if screen==='result' && game}
-    <section class="card question final-result"><span class="eyebrow">النتيجة النهائية</span><h1>{#if game.result==='neither'}تعادل{:else}الفائز: <span style:color={game.teams[game.result??'A'].color}>{game.teams[game.result??'A'].name}</span>{/if}</h1><div class="scoreboard result-scoreboard" aria-label="النتيجة النهائية للفريقين">
-      {#each ['A','B'] as teamId}
-        {@const team=game.teams[teamId as TeamId]}
-        <div class="result-team-card" class:winner={game.result===team.id} style:--team-color={team.color}>
-          <span class="result-team-status">{game.result===team.id?'الفائز':game.result==='neither'?'تعادل':'النتيجة'}</span>
-          <span class="result-team-name">{team.name}</span>
-          <strong class="result-team-score"><bdi>{western(team.score)}</bdi></strong>
-          <span class="result-points-label">نقطة</span>
-        </div>
-      {/each}
-    </div><ShootoutScoreboard {game}/><div class="actions result-actions"><ActionButton label="لعبة جديدة" onclick={newSetup}/>{#if game.tie?.earlyDraw}<ActionButton label="متابعة الجولة الفاصلة" onclick={()=>tieAction(resumeEarlyDraw)}/>{/if}{#if game.tie && game.tie.confirmed.length && game.tie.correctionEligible !== false && !game.tie.earlyDraw}<ActionButton label="تصحيح آخر سؤال فاصل" secondary onclick={tieUndo}/>{/if}{#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={undo}/>{/if}<ActionButton label="الرئيسية" secondary onclick={goHome}/></div></section>
+    <ResultScreen {game} onNewGame={newSetup} onResumeEarlyDraw={()=>tieAction(resumeEarlyDraw)} onTieUndo={tieUndo} onUndo={undo} onHome={goHome}/>
   {:else if screen==='correction' && game?.correction && game.lastRecord}
-    {@const correctedQuestion = game.tiles.find(tile=>tile.question.id===game?.lastRecord?.questionId)?.question}
-    <section class="card question">
-      <span class="eyebrow">تصحيح آخر نتيجة</span>
-      <h1>تعديل نتيجة السؤال الأخير</h1>
-      <p class="muted">{game.tiles.find(t=>t.question.id===game?.lastRecord?.questionId)?.question.question}</p>
-      <AnswerReveal answer={correctedQuestion?.answer ?? ''}/>
-      <div class="choices">
-        {#each [{id:'A' as Outcome,text:game.teams.A.name},{id:'B' as Outcome,text:game.teams.B.name},{id:'neither' as Outcome,text:'لا أحد'}] as option}
-          <button class:selected={game.correction.selected===option.id} aria-pressed={game.correction.selected===option.id} disabled={busy} onclick={()=>updateCorrection(option.id)}>{option.text}</button>
-        {/each}
-      </div>
-      <div class="actions"><ActionButton label="تأكيد التصحيح" disabled={busy || !game.correction.selected} onclick={()=>finishCorrection(true)}/><ActionButton label="إلغاء التصحيح" secondary disabled={busy} onclick={()=>finishCorrection(false)}/></div>
-    </section>
+    <CorrectionScreen {game} {busy} onSelectOutcome={updateCorrection} onFinish={finishCorrection}/>
   {/if}
   </div>
   <footer>تحدي المعرفة · كل سؤال فرصة للفوز</footer>

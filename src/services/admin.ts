@@ -1,5 +1,5 @@
 import { buildQuestionList } from './questionGuide.mjs';
-import { parseCategoryTree, parseQuestionFile } from './contentSchema.mjs';
+import { normalizePrompt, parseCategoryTree, parseQuestionFile } from './contentSchema.mjs';
 import type { AdminBank, AdminCategory, AdminQuestion, AdminSubcategory } from '../types/admin';
 
 const repository = 'andrawsMalallah/knowledge-challenge';
@@ -98,7 +98,7 @@ export function validateBank(bank: AdminBank): void {
     const categorySlug = category?.slug ?? 'tiebreakers'; const subSlug = sub?.slug ?? null;
     const prompts = new Set<string>();
     for (const row of rows) {
-      const normalized = typeof row.question === 'string' ? row.question.normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/\s+/g, ' ').trim() : '';
+      const normalized = typeof row.question === 'string' ? normalizePrompt(row.question) : '';
       if (prompts.has(normalized)) throw new Error(`السؤال ${row.id}: نص مكرر`);
       prompts.add(normalized);
     }

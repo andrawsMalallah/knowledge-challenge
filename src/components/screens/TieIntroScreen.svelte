@@ -1,0 +1,21 @@
+<script lang="ts">
+  import ActionButton from '../ActionButton.svelte';
+  import { formatNumber } from '../../services/formatting';
+  import type { Session, TieBreakerState } from '../../types/game';
+
+  let { game, tie, onBegin, onEndAsDraw, onUndo }: {
+    game: Session; tie: TieBreakerState; onBegin: () => void; onEndAsDraw: () => void; onUndo: () => void;
+  } = $props();
+</script>
+
+<section class="card question">
+  <span class="eyebrow">الجولة الفاصلة</span>
+  <h1>تعادل الفريقان</h1>
+  <!-- Saves from before the shootout format keep their original first-correct-answer rule. -->
+  <p>{#if tie.format==='shootout'}لكل فريق {formatNumber(game.tieLimit)} محاولات بالتناوب. يجيب صاحب المحاولة فقط خلال 60 ثانية عند تفعيل المؤقت. تحسم الجولة عندما يستحيل اللحاق بالمتصدر، والتساوي بعد جميع المحاولات يعني التعادل. يتم اختيار الفريق الأول عشوائيًا عند البدء.{:else}أول إجابة صحيحة تحسم الجولة المحفوظة القديمة.{/if} لا تتغير النقاط الأصلية.</p>
+  <div class="actions">
+    <ActionButton label="بدء الجولة الفاصلة" onclick={onBegin}/>
+    <ActionButton label="إنهاء بالتعادل" secondary onclick={onEndAsDraw}/>
+    {#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={onUndo}/>{/if}
+  </div>
+</section>

@@ -27,6 +27,14 @@ export function questionFile(category, subcategory) {
   return `/data/questions/normal/${category}/${subcategory}/questions.json`;
 }
 export const TIE_FILE = '/data/questions/tiebreaker/questions.json';
+/**
+ * Duplicate-prompt key shared by the build compiler and the admin upload check,
+ * so both reject exactly the same duplicates. Ignores Arabic diacritics, tatweel
+ * and whitespace differences.
+ */
+export function normalizePrompt(text) {
+  return text.normalize('NFKC').replace(/[ً-ٰٟـ]/g, '').replace(/\s+/g, ' ').trim();
+}
 export function parseQuestionFile(value, category, subcategory) {
   const tie = category === 'tiebreakers' && subcategory === null;
   if (!tie && (typeof category !== 'string' || typeof subcategory !== 'string' || !SLUG.test(category) || !SLUG.test(subcategory))) throw Error('معرّف التصنيف غير صالح');

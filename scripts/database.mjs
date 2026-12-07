@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync,cpSync,rmSync,lstatSync,readdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
-import {parseCategoryTree,parseQuestionFile,questionFile,TIE_FILE} from '../src/services/contentSchema.mjs';
+import {normalizePrompt,parseCategoryTree,parseQuestionFile,questionFile,TIE_FILE} from '../src/services/contentSchema.mjs';
 
 const allowed={200:[1,2],400:[2,3],600:[3,4]};
 const chunkSize=1000;
@@ -55,7 +55,7 @@ export function compileDatabase(categories,subcategories,questions){
       const payload={category:pool.category,subcategory:pool.subcategory,totalQuestions:rows.length,questions:rows};
       const parsed=parseQuestionFile(payload,pool.category,pool.subcategory);
       for(const question of parsed){
-        const prompt=question.question.normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/\s+/g,' ').trim();
+        const prompt=normalizePrompt(question.question);
         if(prompts.has(prompt))throw Error(`Duplicate question prompt: ${question.id}`);
         prompts.add(prompt);
         if(isTie||allowed[question.points].includes(question.difficultyLevel)){

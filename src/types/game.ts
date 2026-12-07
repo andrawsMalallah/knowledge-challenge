@@ -1,15 +1,42 @@
+import type { TimerState } from '../engine/timer';
+
 export type TeamId = 'A' | 'B';
 export type Outcome = TeamId | 'neither';
 export type Tier = 200 | 400 | 600;
 export type Power = 'risk' | 'gift' | 'steal';
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
-import type { TimerState } from '../engine/timer';
-export interface Question { id: string; categoryId: string; points: Tier; difficultyLevel: Difficulty; question: string; answer: string; image?: string; explanation?: string; }
-export interface TieQuestion { id: string; difficultyLevel: 4 | 5; question: string; answer: string; image?: string; explanation?: string; }
-export interface Category { id: string; name: string; image?: string; }
-export interface Category { questionFile?: string; isPlayable?: boolean; }
-export interface Question { imageAlt?:string; }
-export interface TieQuestion { imageAlt?:string; }
+
+/**
+ * Question content is frozen into saves. Media fields stay optional because
+ * older saved games and backups may still contain them; current content is text only.
+ */
+export interface Question {
+  id: string;
+  categoryId: string;
+  points: Tier;
+  difficultyLevel: Difficulty;
+  question: string;
+  answer: string;
+  image?: string;
+  imageAlt?: string;
+  explanation?: string;
+}
+export interface TieQuestion {
+  id: string;
+  difficultyLevel: 4 | 5;
+  question: string;
+  answer: string;
+  image?: string;
+  imageAlt?: string;
+  explanation?: string;
+}
+export interface Category {
+  id: string;
+  name: string;
+  image?: string;
+  questionFile?: string;
+  isPlayable?: boolean;
+}
 export interface Team { id: TeamId; name: string; color: string; score: number; used: Power[]; }
 export interface Tile { question: Question; owner: TeamId; completed: boolean; outcome?: Outcome; }
 export interface ScoreRecord {
@@ -48,7 +75,24 @@ export interface TieBreakerState {
   correction?: { original: TieBreakerState; selected?: Outcome };
 }
 export interface Session {
+  version: 1;
+  teams: Record<TeamId, Team>;
+  categories: Category[];
+  tiles: Tile[];
+  turn: TeamId;
+  timerEnabled: boolean;
+  tieLimit: number;
+  // 'tiebreaker' is a legacy phase still accepted when loading older saves.
+  phase: 'board'|'prequestion'|'question'|'scoring'|'tiebreaker'|'result'|'correction'|'tie-intro'|'tie-ready'|'tie-question'|'tie-scoring'|'tie-correction';
+  tie?: TieBreakerState;
+  activeId?: string;
+  activePower?: Power;
+  activePowerTeam?: TeamId;
+  result?: Outcome;
+  pendingOutcome?: Outcome;
+  timer?: TimerState;
+  lastRecord?: ScoreRecord;
+  correction?: CorrectionState;
   boardScrollY?: number;
   history?: ScoreRecord[];
 }
-export interface Session { version: 1; teams: Record<TeamId,Team>; categories: Category[]; tiles: Tile[]; turn: TeamId; timerEnabled: boolean; tieLimit: number; phase: 'board'|'prequestion'|'question'|'scoring'|'tiebreaker'|'result'|'correction'|'tie-intro'|'tie-ready'|'tie-question'|'tie-scoring'|'tie-correction'; tie?: TieBreakerState; activeId?: string; activePower?: Power; activePowerTeam?: TeamId; result?: Outcome; pendingOutcome?: Outcome; timer?: TimerState; lastRecord?: ScoreRecord; correction?: CorrectionState; }
