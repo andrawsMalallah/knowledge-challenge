@@ -152,8 +152,8 @@
   {
     "id": 26,
     "category_id": 4,
-    "slug": "arabic-movies",
-    "name": "أفلام عربية"
+    "slug": "box-office-hits",
+    "name": "أفلام شباك التذاكر"
   },
   {
     "id": 27,
@@ -392,8 +392,8 @@
   {
     "id": 66,
     "category_id": 6,
-    "slug": "dark",
-    "name": "Dark"
+    "slug": "the-big-bang-theory",
+    "name": "The Big Bang Theory"
   },
   {
     "id": 67,
@@ -416,8 +416,8 @@
   {
     "id": 70,
     "category_id": 6,
-    "slug": "squid-game",
-    "name": "Squid Game"
+    "slug": "suits",
+    "name": "Suits"
   },
   {
     "id": 71,
@@ -428,8 +428,8 @@
   {
     "id": 72,
     "category_id": 6,
-    "slug": "money-heist",
-    "name": "Money Heist"
+    "slug": "dexter",
+    "name": "Dexter"
   },
   {
     "id": 73,
@@ -1149,13 +1149,13 @@
     "id": 192,
     "category_id": 1,
     "slug": "arabic-culture-first-letter",
-    "name": "حرف البداية: ثقافة عربية"
+    "name": "حرف البداية: عربي"
   },
   {
     "id": 193,
     "category_id": 1,
     "slug": "english-culture-first-letter",
-    "name": "حرف البداية: ثقافة إنجليزية"
+    "name": "حرف البداية: إنجليزي"
   },
   {
     "id": 194,

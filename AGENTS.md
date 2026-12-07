@@ -36,13 +36,18 @@ Read `README.md` for detailed gameplay, content and deployment documentation.
 
 ## Code map and conventions
 
-- `src/App.svelte`: application screens, Svelte rune state, game orchestration,
-  save checkpoints, timers and hash-based admin navigation.
+- `src/App.svelte`: Svelte rune state, game orchestration, save checkpoints,
+  timers, screen routing and hash-based admin navigation. It owns all state and
+  persistence; screens receive data and report actions through callbacks.
+- `src/components/screens/`: one presentational component per game screen
+  (home, setup, board, question flow, corrections, tiebreaker, result). They
+  never save or change the session themselves.
 - `src/engine/`: assignment, rules/scoring, lifelines, lifecycle, timers,
   corrections and tiebreaker transitions. Keep game rules here rather than
   duplicating them in view components.
 - `src/components/`: reusable UI, category tree, question/answer rendering,
-  confirmations, timer, shootout scoreboard and admin screens.
+  outcome choices, confirmations, timer, shootout scoreboard and admin screens.
+  Display numbers with `formatNumber` from `src/services/formatting.ts`.
 - `src/services/`: content loading/validation, preparation, IndexedDB storage,
   preferences, backups, history, tab ownership, updates and GitHub publishing.
 - `src/types/`: shared TypeScript contracts. Strict checking includes unused
@@ -68,17 +73,38 @@ Read `README.md` for detailed gameplay, content and deployment documentation.
   `audio_path: null`; `image_alt` must be omitted or null. Reserved media folders
   do not enable media support. Preserve legacy frozen-save image compatibility.
   Tiebreakers remain text only.
-- Question sentences are Arabic. Use established English names for foreign
-  works, games, brands, products, platforms, fictional characters, songs and
-  albums. Football players/clubs, countries, cities and originally Arabic names
-  use Arabic; review other cases individually. Structural validation does not
-  fact-check answers or establish semantic uniqueness.
+- Question sentences are Arabic. Write all real people (actors, singers,
+  directors, athletes, scientists) and all fictional characters, places and
+  organizations in Arabic script, using the transliteration fans recognize.
+  Keep titles of films, series, songs, albums, games and anime, plus band names,
+  brands, platforms, products, acronyms and well-known in-game item names, in
+  English, wrapped in «» inside sentences. Football players/clubs, countries and
+  cities use Arabic. Only Arabic and Latin letters pass validation (write «باي»,
+  not the Greek symbol). Structural validation does not fact-check answers or
+  establish semantic uniqueness.
+- Language scope: film and TV content everywhere (subcategories, emoji, charades,
+  tiebreakers) uses only well-known English-language productions; anime
+  subcategories are the only exception and keep Japanese anime. Music content
+  uses only English-language songs and artists.
 - Editorial scope: `mixed-movies` covers American films, including Hollywood
   co-productions. `international-tv-series` covers American series and American
-  co-productions, with only these approved non-American exceptions: Money Heist
-  (La casa de papel), Sherlock and Peaky Blinders. Judge production origin rather
-  than director/actor nationality, filming location or story setting. Preserve
-  these subcategories' existing names, slugs and balanced point/difficulty pools.
+  co-productions, with only these approved non-American exceptions: Sherlock and
+  Peaky Blinders. Judge production origin rather than director/actor
+  nationality, filming location or story setting. Preserve these subcategories'
+  existing names, slugs and balanced point/difficulty pools.
+- Subcategory IDs 26, 66, 70 and 72 were reassigned (December 2026) from
+  non-English titles to `box-office-hits`, `the-big-bang-theory`, `suits` and
+  `dexter`; used-question history for the old slugs no longer applies. IDs 192
+  and 193 («حرف البداية: عربي / إنجليزي») hold general first-letter questions,
+  not culture-specific ones.
+- Difficulty: 200 uses levels 1–2, 400 uses 2–3 and 600 uses 3–4, judged by how
+  many target players would know the answer (about 70%+, 30–50% and 10–25%).
+  Each subcategory keeps 20 questions per tier, and every level used in a tier
+  has at least 4 questions so same-level pairs remain available. Tiebreakers are
+  levels 4–5, harder than a normal 600, with distinct answers across the pool.
+  Avoid coin-flip true/false (require a correction or detail), answers inside the
+  question, emoji hints that name the answer, and exact numbers without a stated
+  acceptance range.
 - `database/QUESTION_BANK_GUIDE.md` is generated from all three tables. Use
   `npm run generate:guide` after content changes and then check freshness.
   Change shared rendering in `src/services/questionGuide.mjs` and
