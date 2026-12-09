@@ -99,8 +99,10 @@ Read `README.md` for detailed gameplay, content and deployment documentation.
   not culture-specific ones.
 - Difficulty: 200 uses levels 1–2, 400 uses 2–3 and 600 uses 3–4, judged by how
   many target players would know the answer (about 70%+, 30–50% and 10–25%).
-  Each subcategory keeps 20 questions per tier, and every level used in a tier
-  has at least 4 questions so same-level pairs remain available. Tiebreakers are
+  Each subcategory holds 30 questions per tier (raised from 20 in December
+  2026; every subcategory reached 90). New questions copy the pool's existing level split, and every level
+  used in a tier has at least 4 questions so same-level pairs remain available.
+  New facts must not repeat a fact already asked elsewhere in the bank. Tiebreakers are
   levels 4–5, harder than a normal 600, with distinct answers across the pool.
   Avoid coin-flip true/false (require a correction or detail), answers inside the
   question, emoji hints that name the answer, and exact numbers without a stated
