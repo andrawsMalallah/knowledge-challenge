@@ -25,7 +25,8 @@
 </script>
 
 <!-- A frozen question is revealed only here, after "إظهار الإجابة": the card frosts over and the banner says who froze it. -->
-<QuestionCard eyebrow="تأكيد الإجابة" extraClass={active.frozen ? 'question-frozen' : undefined}>
+<!-- No eyebrow line here (user decision): the answer box speaks for itself. -->
+<QuestionCard extraClass={active.frozen ? 'question-frozen' : undefined}>
   {#snippet beforeEyebrow()}
     <QuestionTeams teams={game.teams} owner={active.owner}/>
   {/snippet}
