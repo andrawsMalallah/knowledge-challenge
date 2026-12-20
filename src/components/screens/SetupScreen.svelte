@@ -1,8 +1,9 @@
 <script lang="ts">
-  import ActionButton from '../ActionButton.svelte';
-  import CategoryPicker from '../CategoryPicker.svelte';
-  import NumberRadioSetting from '../NumberRadioSetting.svelte';
-  import PreferenceToggle from '../PreferenceToggle.svelte';
+  import { LIGHT_TEAM_COLOR } from '../../config/gameConfig';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import CategoryPicker from '../category/CategoryPicker.svelte';
+  import NumberRadioSetting from '../ui/NumberRadioSetting.svelte';
+  import PreferenceToggle from '../ui/PreferenceToggle.svelte';
   import type { CategoryCatalog } from '../../types/catalog';
   import type { TeamId } from '../../types/game';
   import { formatNumber } from '../../services/formatting';
@@ -22,6 +23,8 @@
     onSetCategoryCount: (count: 4 | 6 | 8) => void; onRandomize: () => void; onClearSelection: () => void;
     onToggleCategory: (id: string) => void; onStart: () => void; onHome: () => void;
   } = $props();
+
+  const CATEGORY_COUNTS: readonly (4 | 6 | 8)[] = [4, 6, 8];
 </script>
 
 <section class="card">
@@ -32,31 +35,29 @@
   </div>
   <NumberRadioSetting title="حد الجولة الفاصلة" description="اختر عدد المحاولات لكل فريق في الجولة الفاصلة. إجابة صحيحة تساوي نقطة فاصلة، والتساوي بعد جميع المحاولات يعني التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
   <PreferenceToggle title="مؤقت الإجابة" description="دقيقة واحدة (60 ثانية) للإجابة، ثم 15 ثانية لفرصة الفريق الآخر. عند الإيقاف تُلعب الأسئلة دون مؤقت." bind:checked={timerEnabled}/>
+  {#snippet colorPicker(legend: string, selectedColor: string, otherTeamColor: string, onPick: (color: string) => void)}
+    <fieldset>
+      <legend>{legend}</legend>
+      <div class="color-swatches">
+        {#each palette as color}
+          <!-- The other team's color is disabled so both teams always differ. -->
+          <button type="button" class:color-selected={selectedColor === color} class:light-team={color === LIGHT_TEAM_COLOR} style:--swatch={color}
+            disabled={otherTeamColor === color} onclick={() => onPick(color)} aria-label={`${legend} ${color}`} aria-pressed={selectedColor === color}></button>
+        {/each}
+      </div>
+    </fieldset>
+  {/snippet}
   <div class="team-color-setup">
-    <fieldset>
-      <legend>لون الفريق الأول</legend>
-      <div class="color-swatches">
-        {#each palette as color}
-          <button type="button" class:color-selected={teamAColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={teamBColor===color} onclick={()=>teamAColor=color} aria-label={`لون الفريق الأول ${color}`} aria-pressed={teamAColor===color}></button>
-        {/each}
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend>لون الفريق الثاني</legend>
-      <div class="color-swatches">
-        {#each palette as color}
-          <button type="button" class:color-selected={teamBColor===color} class:light-team={color==='#FACC15'} style:--swatch={color} disabled={teamAColor===color} onclick={()=>teamBColor=color} aria-label={`لون الفريق الثاني ${color}`} aria-pressed={teamBColor===color}></button>
-        {/each}
-      </div>
-    </fieldset>
+    {@render colorPicker('لون الفريق الأول', teamAColor, teamBColor, color => teamAColor = color)}
+    {@render colorPicker('لون الفريق الثاني', teamBColor, teamAColor, color => teamBColor = color)}
   </div>
   <p class="muted">دور اختيار التصنيف: {draftTurn === 'A' ? teamAName : teamBName}</p>
   <p class="muted">اختر تصنيفاتكم المفضلة، ثم ابدأوا التحدي.</p>
   <div class="category-picker">
     <h2>عدد التصنيفات</h2>
     <div class="choices category-count-options">
-      {#each [4,6,8] as count}
-        <button class:selected={categoryCount===count} aria-pressed={categoryCount===count} onclick={()=>onSetCategoryCount(count as 4|6|8)}>{formatNumber(count)}</button>
+      {#each CATEGORY_COUNTS as count}
+        <button class:selected={categoryCount === count} aria-pressed={categoryCount === count} onclick={() => onSetCategoryCount(count)}>{formatNumber(count)}</button>
       {/each}
     </div>
     <div class="category-selection-toolbar">

@@ -3,6 +3,7 @@ export type TimerPhase = 'primary' | 'steal' | 'finished';
 export interface TimerState {
   phase: TimerPhase;
   remainingMs: number;
+  /** Retired reveal delay. Always 0 now, but kept because saved games and backups contain it. */
   revealLockMs: number;
   paused: boolean;
 }

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { Outcome, Team, TeamId } from '../types/game';
+  import type { Outcome, Team, TeamId } from '../../types/game';
 
   export interface OutcomeOption { id: Outcome; text: string; }
 

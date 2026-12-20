@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { readMedia } from '../services/storage';
+  import { readMedia } from '../../services/storage';
 
   let { path, alt = 'صورة السؤال', onOpenChange }: { path: string; alt?: string; onOpenChange?: (open: boolean) => void } = $props();
   let source = $state('');
@@ -14,8 +14,8 @@
   let pinchStart: { distance: number; zoom: number } | null = null;
   const limitZoom = (value: number) => Math.min(4, Math.max(1, value));
   function distance() {
-    const [a,b] = [...touches.values()];
-    return a && b ? Math.hypot(a.x-b.x,a.y-b.y) : 0;
+    const [first, second] = [...touches.values()];
+    return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0;
   }
   function resetGestures() { touches.clear(); dragStart=null; pinchStart=null; }
   function pointerDown(event: PointerEvent) {

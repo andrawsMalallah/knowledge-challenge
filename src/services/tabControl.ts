@@ -5,6 +5,9 @@
 export type ControlState = 'checking' | 'owner' | 'read-only' | 'unsupported';
 const LOCK = 'arabic-trivia:active-session';
 const CHANNEL = 'arabic-trivia:control';
+/** A takeover waits up to 12 × 350 ms for the owning tab to save a paused checkpoint and release. */
+const TAKEOVER_POLL_ATTEMPTS = 12;
+const TAKEOVER_POLL_INTERVAL_MS = 350;
 let state: ControlState = 'checking';
 let unlock: (() => void) | undefined;
 let pending: Promise<boolean> | undefined;
@@ -56,8 +59,8 @@ export async function requestGameControl(): Promise<boolean> {
   if (await acquireGameControl()) return true;
   channel?.postMessage({type:'request-control'});
   // The owner may be active and require time to persist its paused state.
-  for (let attempt=0; attempt<12; attempt++) {
-    await new Promise<void>(resolve => setTimeout(resolve, 350));
+  for (let attempt=0; attempt<TAKEOVER_POLL_ATTEMPTS; attempt++) {
+    await new Promise<void>(resolve => setTimeout(resolve, TAKEOVER_POLL_INTERVAL_MS));
     if (await acquireGameControl()) return true;
   }
   return false;

@@ -12,7 +12,7 @@ export function imageExtension(mime:string):string {return mime==='image/jpeg'?'
 
 
 function ascii(bytes: Uint8Array, start: number, word: string): boolean {
-  return bytes.length >= start + word.length && [...word].every((ch, i) => bytes[start + i] === ch.charCodeAt(0));
+  return bytes.length >= start + word.length && [...word].every((character, offset) => bytes[start + offset] === character.charCodeAt(0));
 }
 
 /** Validate a minimal file signature; browsers may not reliably supply MIME metadata. */
@@ -20,7 +20,7 @@ export function hasImageSignature(bytes: Uint8Array, mime: string): mime is Imag
   switch (mime) {
     case 'image/svg+xml':return safeSvg(bytes);
     case 'image/png':
-      return bytes.length >= 24 && [137,80,78,71,13,10,26,10].every((n, i) => bytes[i] === n) && ascii(bytes, 12, 'IHDR');
+      return bytes.length >= 24 && [137,80,78,71,13,10,26,10].every((signatureByte, offset) => bytes[offset] === signatureByte) && ascii(bytes, 12, 'IHDR');
     case 'image/jpeg':
       return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
     case 'image/webp':

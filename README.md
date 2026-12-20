@@ -10,13 +10,15 @@ The question bank lives in `database/`. Its contents can grow over time; run `np
 - [How a match works](#how-a-match-works)
 - [Tiebreaker shootout](#tiebreaker-shootout)
 - [Saves, backups and offline use](#saves-backups-and-offline-use)
-- [Project and content folders](#project-and-content-folders)
+- [Project structure](#project-structure)
+- [Content folders](#content-folders)
 - [Category catalog](#category-catalog)
 - [Unified question-file shape](#unified-question-file-shape)
 - [Question rules](#question-rules)
 - [Add or update content](#add-or-update-content)
 - [Build and release checks](#build-and-release-checks)
-- [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages)
+- [Deploy](#deploy)
+- [Rules for contributors and AI assistants](#rules-for-contributors-and-ai-assistants)
 - [Troubleshooting](#troubleshooting)
 
 ## Run locally
@@ -51,11 +53,12 @@ Open http://127.0.0.1:4173/. Production preview enables the PWA/service worker a
 | `npm run generate:guide:check` | Validate source tables and check that the guide is current without changing files. |
 | `npm run generate:guide` | Validate source tables and regenerate `database/QUESTION_BANK_GUIDE.md`. |
 | `npm run check` | Check Svelte and strict TypeScript, including unused locals and parameters. |
+| `npm test` | Run every focused test in `tests/` with Node's built-in test runner. |
 | `npm run build` | Validate content, run the type/Svelte check, then generate `dist/`. |
 | `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort` | Serve the production build locally. |
 | `npm audit` | Check the locked dependencies against npm advisories. |
 
-The historical gameplay test suite and GitHub CI remain absent. Focused database, guide, history, admin, random selection and scoring checks use Node's built-in test runner: `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts scripts/assignment.test.ts scripts/scoring.test.ts`. The scoring checks cover Steal outcomes and corrections, plus existing normal, Risk and Gift rewards. No test dependency is needed. The build blocks invalid content and type/Svelte errors.
+`npm test` runs the focused tests in `tests/` with Node's built-in test runner; no test dependency is needed. They cover the database compiler and guide, question history, admin validation, random assignment, scoring (normal, Risk, Gift and Steal, including corrections), saved-session validation, backups, configuration values and shared session queries. There is no full gameplay (browser) test suite and no CI. The build blocks invalid content and type/Svelte errors, but it does not run `npm test` or check guide freshness.
 
 ## How a match works
 
@@ -135,7 +138,37 @@ Prepared matches and the cached app shell can work offline. Loading new, unprepa
 
 The installation manifest is `public/manifest.webmanifest`. It defines the app's name, icons, Arabic/RTL presentation and standalone launch behavior. It is unrelated to the question-bank schema and must remain.
 
-## Project and content folders
+## Project structure
+
+```text
+src/
+  main.ts               # Mounts App.svelte
+  App.svelte            # Builds the controllers below and renders the layout
+  app/                  # Application state and controllers (Svelte rune classes)
+  config/gameConfig.ts  # Shared constants: teams, scoring values, timings, limits
+  engine/               # Game rules: assignment, scoring, lifelines, timers, corrections, tiebreaker
+  services/             # Content loading/validation, storage, backups, history, tab control, updates, admin
+  types/                # Shared TypeScript contracts
+  components/
+    screens/            # One presentational component per game screen
+    game/               # Question card, answer, outcomes, timer, shootout scoreboard, history dialog
+    category/           # Category tree and search used by setup
+    ui/                 # Generic buttons, toggles, radio settings and the confirmation dialog
+    layout/             # Navbar, read-only/takeover overlay and the screen router
+    admin/              # Admin login and question-bank panel
+  styles/global.css     # Shared styles and colour tokens
+scripts/                # Database compiler, guide generator and bank validator (Node)
+tests/                  # Node test runner files; `support/` holds the TypeScript import hook
+```
+
+How the pieces fit:
+
+- `src/app/appState.svelte.ts` holds the shared state (current game, screen, busy/error flags, dialogs) and the save helpers. Every other controller in `src/app/` receives it: setup, preparation, saved data and backups, updates, tab ownership, game actions, board scroll and the timer loop.
+- `App.svelte` creates these controllers in a fixed order (their effects run in that order) and passes them to `components/layout/`. It owns all persistence; screens only receive data and report actions through callbacks, and never save or change the session themselves.
+- Game rules live in `src/engine/`, not in components. Values shared by rules and UI (default team names and colours, Gift and Steal points, timer intervals, file-size limits) live in `src/config/gameConfig.ts`.
+- Display numbers with `formatNumber` from `src/services/formatting.ts`. Colours used in several places are CSS custom properties in the `:root` block of `global.css`.
+
+## Content folders
 
 `database/` is the editable database. Each JSON file is an array of rows, like a database table:
 
@@ -156,8 +189,6 @@ public/
   fonts/
 ```
 
-- `src/engine/`: question assignment, scoring, lifelines, timers, corrections and shootout transitions.
-- `src/services/`: catalog/content parsing, storage, backups, preparation, tab control and update handling.
 - `scripts/database.mjs`: validates table relationships and compiles runtime content.
 - `scripts/validate-bank.mjs`: generates the local `docs/QUESTION_BANK_VALIDATION.json` report.
 - `.generated/public/`: disposable compiled catalog, question pools/chunks and copied public/storage assets. Never edit this folder; it is ignored by Git.
@@ -187,7 +218,9 @@ Storage icons are served at the same `/images/icons/` URLs as before. Future que
 
 IDs are positive safe integers, unique within each table. Every subcategory must reference an existing category. Category slugs are unique globally; subcategory slugs are unique within their parent. Slugs are lowercase English letters/digits with single hyphens between segments, starting with a letter. The category slug `tiebreakers` is reserved.
 
-Keep IDs and slugs stable. Display names may contain Arabic or Latin letters, including original franchise titles. The existing catalog retains its 27 main categories and 191 subcategories. No extra manually maintained totals or nested rows are needed.
+Keep IDs and slugs stable. Display names may contain Arabic or Latin letters, including original franchise titles. In December 2026 the bank has 28 main categories, 207 subcategories, 18,630 normal questions and 600 tiebreakers; run `npm run validate:bank` for current totals. No extra manually maintained totals or nested rows are needed.
+
+Subcategory IDs 26, 66, 70 and 72 were reassigned in December 2026 from non-English titles to `box-office-hits`, `the-big-bang-theory`, `suits` and `dexter`; used-question history for the old slugs no longer applies. IDs 192 and 193 («حرف البداية: عربي / إنجليزي») hold general first-letter questions, not culture-specific ones.
 
 ## Unified question-file shape
 
@@ -232,12 +265,22 @@ The build reads the source tables in memory. Chunking bounds individual browser 
 
 ### Language and content
 
-- Write question sentences in Arabic. Use established English names for foreign works, games, brands, commercial products and platforms, fictional characters, songs and albums.
-- Use Arabic for football players and clubs, countries, cities, originally Arabic names and general descriptions. Review other real people, fictional places and unspecified works individually.
-- The validator accepts Arabic and Latin letters, including English-only answers. Editorial review must ensure English is used according to the naming policy.
-- Numbers and punctuation are allowed. Numeric answers may be written as text using digits.
-- Verify factual accuracy and avoid duplicate or near-duplicate questions. Validation checks structure and duplicate normalized prompts within a pool; it does not fact-check answers or prove semantic uniqueness.
+- Write question sentences in Arabic.
+- Write all real people (actors, singers, directors, athletes, scientists) and all fictional characters, places and organizations in Arabic script, using the transliteration fans recognize.
+- Keep titles of films, series, songs, albums, games and anime, plus band names, brands, platforms, products, acronyms and well-known in-game item names, in English, wrapped in «» inside sentences.
+- Football players and clubs, countries and cities use Arabic.
+- Only Arabic and Latin letters pass validation (write «باي», not the Greek symbol). Numbers and punctuation are allowed.
+- Verify factual accuracy. Validation checks structure and duplicate normalized prompts within a pool; it does not fact-check answers or prove semantic uniqueness. A new fact must not repeat a fact already asked anywhere in the bank.
+- Avoid coin-flip true/false questions (require a correction or detail), answers inside the question, emoji hints that name the answer, and exact numbers without a stated acceptance range.
 - Category display names may use Arabic or Latin letters; IDs and folder names remain stable English slugs.
+
+### Editorial scope
+
+- Film and TV content everywhere (subcategories, emoji, charades, tiebreakers) uses only well-known English-language productions. Anime subcategories are the only exception and keep Japanese anime.
+- Music content uses only English-language songs and artists.
+- `mixed-movies` covers American films, including Hollywood co-productions.
+- `international-tv-series` covers American series and American co-productions, with only two approved non-American exceptions: Sherlock and Peaky Blinders.
+- Judge production origin, not the director's or actors' nationality, filming location or story setting. Keep these subcategories' names, slugs and balanced point/difficulty pools.
 
 ### Text now; normal media later
 
@@ -270,6 +313,8 @@ A future path would start with `/images/questions/...` or `/audio/...`. Uploadin
 | 400 | 2 or 3 | Two questions of the same allowed difficulty |
 | 600 | 3 or 4 | Two questions of the same allowed difficulty |
 
+Difficulty is judged by how many target players would know the answer: about 70%+ for 200, 30–50% for 400 and 10–25% for 600. Each subcategory holds 30 questions per tier (90 in total). New questions copy the pool's existing level split, and every level used in a tier keeps at least 4 questions so same-level pairs remain available.
+
 A subcategory needs all three pairs: at least **six compatible questions**. For example, one difficulty-1 and one difficulty-2 question at 200 points do not form a matched pair; two of either rating do.
 
 Source difficulty values 1–5 are retained. Incompatible point/difficulty combinations are excluded from normal play and reported. Do not silently relabel difficulty to make a pool playable.
@@ -282,7 +327,7 @@ Source difficulty values 1–5 are retained. Incompatible point/difficulty combi
 
 ### Tiebreaker inventory
 
-Use a dedicated, distinct pool with `points:0` and difficulty 4 or 5. Do not copy normal questions into it.
+Use a dedicated, distinct pool with `points:0` and difficulty 4 or 5: harder than a normal 600 question, with distinct answers across the pool. Do not copy normal questions into it.
 
 Two distinct questions are needed per selected attempt per team: 2 for one attempt, through **10 for all five-attempt settings**. Smaller valid pools enable only settings their count supports. Empty tiebreakers are valid files, but no new game can start with an empty pool.
 
@@ -294,7 +339,7 @@ The three JSON tables in `database/` are authoritative. `database/QUESTION_BANK_
 2. Edit the complete JSON arrays locally, or upload replacement JSON files through the in-game admin panel. There is no batch directory or migration step.
 3. For local edits, run `npm run generate:guide`. It validates all three tables before writing the guide and never changes the JSON files.
 4. Run `npm run generate:guide:check` to validate the tables and check that the guide matches. A missing or stale guide fails without writing files.
-5. Run `npm run validate:bank`, `node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts`, and `npm run build`. Review `docs/QUESTION_BANK_VALIDATION.json` for playability warnings.
+5. Run `npm run validate:bank`, `npm test` and `npm run build`. Review `docs/QUESTION_BANK_VALIDATION.json` for playability warnings.
 6. Preview the production build and check category selection and a new match. Existing matches retain frozen content; start a new game to use updated questions.
 
 Admin publishing regenerates the guide from the combined uploaded and unchanged JSON tables, then publishes changed JSON files and the guide in one guarded Git commit after confirmation. Guide downloads remain available; separate guide uploads are no longer needed.
@@ -310,8 +355,10 @@ npm ci
 npm run generate:guide:check
 npm run validate:bank
 npm run check
+npm test
 npm run build
 npm audit
+git diff --check
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
@@ -328,11 +375,13 @@ Use a disposable browser profile for a walkthrough. Check:
 - Backup export/import, refresh recovery, offline recovery and safe second-tab takeover.
 - Naturally completed results without removed lifeline/question summaries.
 
-Before the test sources were removed, the existing 100 unit/contract tests and browser journeys were executed. The historical gameplay suite remains absent; the focused database checks above cover the new content pipeline. CI remains unconfigured. Deployment still needs verification on the intended domain and actual Android/iOS devices.
+`npm test` covers rules, content and storage logic; it does not drive the interface, so gameplay changes still need the walkthrough above. CI is not configured. Local checks do not prove deployment: verify on the intended domain and on real Android/iOS devices.
 
 Do not commit `node_modules/`, `dist/`, `.generated/`, browser artifacts, generated reports, local backups, logs, private exports or environment files.
 
-## Deploy to any static host
+## Deploy
+
+### Any static host
 
 Build with `npm ci` followed by `npm run build`, then publish the contents of `dist/` at the domain root. This works with static hosting on Cloudflare Workers/Pages, Render, Netlify, or a standard web server; no provider-specific runtime is required. On Render, use a Static Site with build command `npm ci && npm run build` and publish directory `dist`. On Cloudflare Workers, configure static assets to serve `dist`.
 
@@ -342,7 +391,7 @@ Both direct `/index.html` responses and redirects from `/index.html` to `/` are 
 
 After deploying a service-worker fix, an existing broken installation may need one hard refresh (Ctrl+Shift+R) to load the new version, followed by accepting the update on Home. Export important saves when possible before troubleshooting; do not clear site data, because that also removes local matches.
 
-## Deploy to Cloudflare Pages
+### Cloudflare Pages
 
 This is **plain Svelte + Vite**, not SvelteKit. Use the explicit settings below rather than a preset that expects server output.
 
@@ -371,6 +420,48 @@ No environment secrets, server/database bindings or Pages Functions are required
 Publish only the built `dist/` output. README, source, tools and local reports are not part of the site.
 
 Official references: [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/), [build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/), [Node/build image settings](https://developers.cloudflare.com/pages/configuration/build-image/), and [static headers](https://developers.cloudflare.com/pages/configuration/headers/).
+
+## Rules for contributors and AI assistants
+
+These rules apply to anyone changing the project, including AI coding assistants.
+
+**Working agreement**
+
+- Before feature work or an ambiguous change, agree on the approach first. For large or multi-file changes, write a short plan and get approval before editing.
+- Keep changes within the requested scope and the existing patterns. Ask before adding packages, changing the architecture or introducing backend services.
+- Never commit, push, open a pull/merge request, force-push, rebase or amend published commits without explicit permission for that action.
+- Never delete files, bulk-overwrite files or do destructive cleanup without confirmation. Never print secrets or environment-file contents.
+- Never edit `.generated/` or `dist/` directly. Never clear real browser data while testing without approval.
+- Use Node.js 24+ (`.node-version`), npm and the existing `package-lock.json`, with Windows-compatible commands and UTF-8 files. Run `npm audit` after approved dependency changes.
+- For behavior changes, add or update tests and run the affected checks before calling the work done. For gameplay, storage or PWA changes, also check the affected flows in production preview (see [Build and release checks](#build-and-release-checks)), including narrow screens.
+- Finish with the changed files and why, the checks that ran and their limits, and the manual checks still needed. Explain a bug's root cause in one or two sentences.
+
+**Code conventions**
+
+- Strict TypeScript, including unused locals and parameters. Shared `.mjs` modules have adjacent `.d.mts` declarations.
+- Use descriptive names, typed interfaces and comments that explain intent. Reuse existing components, helpers and CSS classes before adding new ones.
+- Keep the Arabic right-to-left presentation, readable Arabic errors, labels, keyboard focus and accessible dialogs. Do not inject untrusted HTML. Keep user-facing text free of implementation details.
+- Keep content validation identical in the compiler (`scripts/database.mjs`), the browser and the admin panel: they share `src/services/contentSchema.mjs`.
+
+**Behavior and persistence contracts**
+
+These are the game's guarantees. A change that alters one is a feature change, not a cleanup.
+
+- Setup selects 4, 6 or 8 subcategories; each supplies a matched-difficulty pair at 200, 400 and 600 points. Never relabel incompatible content to make it playable.
+- Regular turns alternate. The host reveals answers and explicitly confirms scoring. Risk, Gift and Steal rules live in the engine and apply equally to both teams and to corrections. Negative scores are allowed.
+- Timers are 60 seconds, then a 15-second opponent chance. They pause on backgrounding, navigation, refresh recovery and confirmations, and recovery never spends background wall-clock time.
+- New tiebreakers allocate 1–5 attempts per team with distinct questions and a random, saved starting team. Only the assigned team answers, with 60 seconds and no lifelines. They end early when mathematically decided; equal totals at the cap are a draw. Older saved games keep their format.
+- Saves happen before a transition advances. A failed save blocks play and offers Retry. Questions in a save are frozen: new bank content never changes an existing match.
+- A question is marked used when it is displayed, not when it is assigned. A history cycle resets only the exhausted subcategory/point pool.
+- `tabControl.ts` allows one writable tab through Web Locks and BroadcastChannel. Never bypass the ownership checks or release control before a paused checkpoint is saved.
+- Version-2 ZIP backups include history; version-1 imports stay supported and keep the destination history. Keep the archive/path/media validation and atomic import.
+
+**Admin, security and offline**
+
+- `#/admin/login` and `#/admin` use a GitHub token held only in page memory. Never persist, log, echo or embed it. GitHub permissions protect repository writes; the static route is not a server-side security boundary.
+- `src/services/admin.ts` targets `andrawsMalallah/knowledge-challenge`, branch `main`. Publishing validates the tables, rejects a branch that moved since loading, commits changed JSON plus the regenerated guide, and updates the branch with `force: false`. Keep the warning dialog and the readable Arabic errors. Do not run live publishing without explicit permission.
+- Keep the `public/_headers` security and cache policy, including the restricted GitHub API connection allowance. Ask before weakening any security control.
+- Production builds version the service-worker cache from the generated assets and content. Updates are offered on Home, never during play. Dev mode does not register the worker, so use production preview for offline and update checks.
 
 ## Troubleshooting
 

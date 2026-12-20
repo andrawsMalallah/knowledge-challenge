@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { CategoryNode } from '../types/catalog';
-  let {node,selectedIds,remainingQuestionsById,limit,onToggle}: {node:CategoryNode;selectedIds:string[];remainingQuestionsById:Map<string,number>;limit:number;onToggle:(id:string)=>void}=$props();
+  import type { CategoryNode } from '../../types/catalog';
+  let { node, selectedIds, remainingQuestionsById, limit, onToggle }: {
+    node: CategoryNode; selectedIds: string[]; remainingQuestionsById: Map<string, number>; limit: number; onToggle: (id: string) => void;
+  } = $props();
   const categoryId=$derived(node.id);
   const selected=$derived(selectedIds.includes(categoryId));
   const playable=$derived(node.kind==='topic' && node.isPlayable);
@@ -15,6 +17,15 @@
 </button>
 
 <style>
-  .category-leaf-label { display: inline-flex; align-items: center; gap: .55rem; }
-  .question-count { flex: none; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .category-leaf-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+  }
+
+  .question-count {
+    flex: none;
+    color: var(--color-text-soft);
+    font-variant-numeric: tabular-nums;
+  }
 </style>

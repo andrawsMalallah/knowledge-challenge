@@ -1,4 +1,5 @@
 import type { Outcome, Power, TeamId, Tier } from '../types/game';
+import { GIFT_OWNER_REWARD, GIFT_PROVISIONAL_POINTS, STEAL_RECOVERY_BONUS } from '../config/gameConfig';
 export const opposite = (team: TeamId): TeamId => team === 'A' ? 'B' : 'A';
 export const tiers: Tier[] = [200,400,600];
 export const allowedDifficulty: Record<Tier, readonly number[]> = { 200:[1,2], 400:[2,3], 600:[3,4] };
@@ -9,12 +10,12 @@ export function scoreDelta(points: Tier, owner: TeamId, outcome: Outcome, power?
     else { delta[powerTeam] -= points; if (outcome !== 'neither') delta[outcome] += points; }
   } else if (power === 'gift') {
     // Includes the provisional +200 exactly once; commit applies this net delta once.
-    delta[opposite(powerTeam)] += 200;
-    if (outcome === powerTeam) delta[powerTeam] += 1200;
+    delta[opposite(powerTeam)] += GIFT_PROVISIONAL_POINTS;
+    if (outcome === powerTeam) delta[powerTeam] += GIFT_OWNER_REWARD;
     else if (outcome !== 'neither') delta[outcome] += points;
   } else if (power === 'steal') {
     // The original team earns a recovery bonus when the stealing team fails.
-    if (outcome !== 'neither') delta[outcome] += points + (outcome === owner ? 200 : 0);
+    if (outcome !== 'neither') delta[outcome] += points + (outcome === owner ? STEAL_RECOVERY_BONUS : 0);
   } else if (outcome !== 'neither') delta[outcome] += points;
   return delta;
 }

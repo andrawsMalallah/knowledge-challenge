@@ -8,6 +8,7 @@
     "build": "node scripts/validate-bank.mjs && npm run check && vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --import ./tests/support/resolve-typescript-imports.mjs --test \"tests/**/*.test.{mjs,ts}\"",
     "validate:bank": "node scripts/validate-bank.mjs",
     "generate:guide": "node scripts/generate-guide.mjs",
     "generate:guide:check": "node scripts/generate-guide.mjs --check"
@@ -20,6 +21,6 @@
     "svelte": "^5.20.0",
     "svelte-check": "^4.2.0",
     "typescript": "^5.8.0",
-    "vite": "^6.2.0"
+    "vite": "^6.4.6"
   }
 }

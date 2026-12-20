@@ -1,9 +1,11 @@
 <script lang="ts">
-  import ActionButton from '../ActionButton.svelte';
-  import QuestionMedia from '../QuestionMedia.svelte';
-  import QuestionTeams from '../QuestionTeams.svelte';
-  import TimerRing from '../TimerRing.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import LegacyQuestionImage from '../game/LegacyQuestionImage.svelte';
+  import QuestionCard from '../game/QuestionCard.svelte';
+  import QuestionTeams from '../game/QuestionTeams.svelte';
+  import TimerRing from '../game/TimerRing.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
+  import { categoryName, firstResponder } from '../../engine/sessionQueries';
   import { formatNumber } from '../../services/formatting';
   import type { Session, Tile } from '../../types/game';
 
@@ -11,20 +13,22 @@
     game: Session; active: Tile; busy: boolean; onToggleTimer: () => void; onMediaOpenChange: (open: boolean) => void;
     onReveal: () => void; onHome: () => void;
   } = $props();
-  const categoryName = $derived(game.categories.find(category=>category.id===active.question.categoryId)?.name);
-  // With Steal active, the stealing team answers first and the owner gets the 15 second chance.
-  const firstResponder = $derived(game.activePower==='steal'?game.activePowerTeam??active.owner:active.owner);
 </script>
 
-<section class="card question">
-  <QuestionTeams teams={game.teams} owner={active.owner} {firstResponder} timer={game.timerEnabled?game.timer:undefined} showAnswerTurn/>
-  <span class="eyebrow">{categoryName} · {formatNumber(active.question.points)}</span>
+<QuestionCard eyebrow={`${categoryName(game, active.question.categoryId)} · ${formatNumber(active.question.points)}`}>
+  {#snippet beforeEyebrow()}
+    <QuestionTeams teams={game.teams} owner={active.owner} firstResponder={firstResponder(game, active.owner)}
+      timer={game.timerEnabled ? game.timer : undefined} showAnswerTurn/>
+  {/snippet}
   <h1>{active.question.question}</h1>
-  {#if active.question.image}<QuestionMedia path={active.question.image} alt={active.question.imageAlt} onOpenChange={onMediaOpenChange}/>{/if}
+  <LegacyQuestionImage question={active.question} onOpenChange={onMediaOpenChange}/>
   {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]} · {game.teams[game.activePowerTeam!].name}</div>{/if}
-  {#if game.timerEnabled && game.timer}<TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy} primaryLabel={game.activePower==='steal'?'وقت الفريق الخاطف':'وقت الإجابة الأساسي'}/>{/if}
+  {#if game.timerEnabled && game.timer}
+    <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}
+      primaryLabel={game.activePower === 'steal' ? 'وقت الفريق الخاطف' : 'وقت الإجابة الأساسي'}/>
+  {/if}
   <div class="actions">
     <ActionButton label="إظهار الإجابة" onclick={onReveal} disabled={busy}/>
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   </div>
-</section>
+</QuestionCard>

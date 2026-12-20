@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import type { ConfirmationOptions } from '../types/confirmation';
+  import type { ConfirmationOptions } from '../../types/confirmation';
   let dialog=$state<HTMLDialogElement>();
   let cancelButton=$state<HTMLButtonElement>();
   let options=$state<ConfirmationOptions>();

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { formatNumber } from '../services/formatting';
+  import { formatNumber } from '../../services/formatting';
 
   let {count,onReset,onExport,onImport,disabled=false}: {
     count:number;onReset:()=>Promise<void>;onExport:()=>Promise<void>;onImport:(file:File)=>Promise<void>;disabled?:boolean;

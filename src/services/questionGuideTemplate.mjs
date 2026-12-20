@@ -185,7 +185,7 @@ npm run generate:guide:check
 
 \`\`\`powershell
 npm run validate:bank
-node --test scripts/database.test.mjs scripts/question-history.test.mjs
+npm test
 npm run check
 npm run build
 \`\`\`

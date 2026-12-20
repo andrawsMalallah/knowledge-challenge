@@ -1,100 +1,173 @@
-import type { Session } from '../types/game';
+import type { ScoreRecord, Session, TieBreakerState } from '../types/game';
 import { validOptionalExplanation } from '../engine/questionContent';
 import { validImagePath } from './imageValidation';
 import { shootoutResult } from '../engine/tiebreaker';
+import { PRIMARY_MS, STEAL_MS } from '../engine/timer';
 
-/** Validate untrusted session data before it can replace an existing checkpoint. */
+/**
+ * Validates untrusted session data (storage, backups) before it can replace a checkpoint.
+ * Checks run in a fixed order and the first failure names the broken part, so the
+ * order below is part of the behavior: do not reorder checks.
+ */
+
+const PHASES = ['board', 'prequestion', 'question', 'scoring', 'correction', 'tiebreaker', 'result',
+  'tie-intro', 'tie-ready', 'tie-question', 'tie-scoring', 'tie-correction'];
+const TIE_STATUSES = ['intro', 'ready', 'question', 'scoring', 'correction', 'finished'];
+const TIMER_PHASES = ['primary', 'steal', 'finished'];
+/** Largest reveal delay older saves may carry (the delay itself is retired). */
+const MAX_LEGACY_REVEAL_LOCK_MS = 5000;
+/** A correction contains a snapshot that may itself be validated; deeper nesting is never written. */
+const MAX_CORRECTION_DEPTH = 2;
+
+function invalid(message: string): never {
+  throw new Error(`بيانات اللعبة غير صالحة: ${message}`);
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const isNonEmptyText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+const isTeamId = (value: unknown): value is 'A' | 'B' => value === 'A' || value === 'B';
+const isOutcome = (value: unknown): boolean => isTeamId(value) || value === 'neither';
+const isPower = (value: unknown): boolean => value === 'risk' || value === 'gift' || value === 'steal';
+const isValidImage = (value: unknown): boolean => value === undefined || (typeof value === 'string' && validImagePath(value));
+
+function isValidTimer(value: unknown): boolean {
+  if (!isObject(value) || !TIMER_PHASES.includes(String(value.phase))) return false;
+  if (typeof value.paused !== 'boolean' || !Number.isFinite(value.remainingMs) || !Number.isFinite(value.revealLockMs)) return false;
+  const remainingMs = value.remainingMs as number;
+  const revealLockMs = value.revealLockMs as number;
+  if (remainingMs < 0 || remainingMs > PRIMARY_MS || revealLockMs < 0 || revealLockMs > MAX_LEGACY_REVEAL_LOCK_MS) return false;
+  if (value.phase === 'steal' && (remainingMs > STEAL_MS || revealLockMs !== 0)) return false;
+  if (value.phase === 'finished' && (remainingMs !== 0 || revealLockMs !== 0 || value.paused !== true)) return false;
+  return true;
+}
+
 export function validateSession(value: unknown, depth = 0): asserts value is Session {
-  const invalid = (message: string): never => { throw new Error(`بيانات اللعبة غير صالحة: ${message}`); };
-  const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-  const string = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
-  const teamId = (v: unknown): v is 'A' | 'B' => v === 'A' || v === 'B';
-  const outcome = (v: unknown): boolean => teamId(v) || v === 'neither';
-  const power = (v: unknown): boolean => v === 'risk' || v === 'gift' || v === 'steal';
-  const timer = (v: unknown): boolean => object(v) && ['primary', 'steal', 'finished'].includes(String(v.phase)) &&
-    typeof v.paused === 'boolean' && Number.isFinite(v.remainingMs) && Number.isFinite(v.revealLockMs) &&
-    (v.remainingMs as number) >= 0 && (v.remainingMs as number) <= 60000 &&
-    (v.revealLockMs as number) >= 0 && (v.revealLockMs as number) <= 5000 &&
-    (v.phase !== 'steal' || ((v.remainingMs as number) <= 15000 && v.revealLockMs === 0)) &&
-    (v.phase !== 'finished' || (v.remainingMs === 0 && v.revealLockMs === 0 && v.paused === true));
-  const image = (v: unknown): boolean => v === undefined || (typeof v === 'string' && validImagePath(v));
-  if (depth > 2) invalid('تصحيح متداخل');
-  if (!object(value)) invalid('التعريف الرئيسي');
+  if (depth > MAX_CORRECTION_DEPTH) invalid('تصحيح متداخل');
+  if (!isObject(value)) invalid('التعريف الرئيسي');
   const session = value as unknown as Session;
-  if (session.version !== 1 || !teamId(session.turn) || typeof session.timerEnabled !== 'boolean' ||
+  validateHeaderAndTeams(session);
+  const questionIds = validateCategoriesAndTiles(session);
+  validateActiveQuestion(session, questionIds);
+  validateScoreRecords(session, questionIds);
+  if (session.correction !== undefined && (!isObject(session.correction) || !isObject(session.correction.original) ||
+      (session.correction.selected !== undefined && !isOutcome(session.correction.selected)))) invalid('التصحيح');
+  // The pre-correction snapshot must itself be a valid session.
+  if (session.correction) validateSession({ ...session, ...session.correction.original, correction: undefined }, depth + 1);
+  if (!session.tie) invalid('بنك الجولة الفاصلة مفقود');
+  validateTiebreaker(session, session.tie, questionIds, depth);
+}
+
+function validateHeaderAndTeams(session: Session): void {
+  if (session.version !== 1 || !isTeamId(session.turn) || typeof session.timerEnabled !== 'boolean' ||
       !Number.isInteger(session.tieLimit) || (session.tieLimit as number) < 1 || (session.tieLimit as number) > 5 ||
-      !['board', 'prequestion', 'question', 'scoring', 'correction', 'tiebreaker', 'result', 'tie-intro', 'tie-ready', 'tie-question', 'tie-scoring', 'tie-correction'].includes(String(session.phase))) invalid('التعريف الرئيسي');
-  if (!object(session.teams)) invalid('الفرق');
+      !PHASES.includes(String(session.phase))) invalid('التعريف الرئيسي');
+  if (!isObject(session.teams)) invalid('الفرق');
   if (session.boardScrollY !== undefined && (!Number.isFinite(session.boardScrollY) || session.boardScrollY < 0)) invalid('موضع اللوحة');
   for (const id of ['A', 'B'] as const) {
     const team = session.teams[id];
-    if (!object(team) || team.id !== id || !string(team.name) || !/^#[0-9a-fA-F]{6}$/.test(String(team.color)) ||
-        !Number.isSafeInteger(team.score) || !Array.isArray(team.used) || team.used.some(p => !power(p)) ||
+    if (!isObject(team) || team.id !== id || !isNonEmptyText(team.name) || !/^#[0-9a-fA-F]{6}$/.test(String(team.color)) ||
+        !Number.isSafeInteger(team.score) || !Array.isArray(team.used) || team.used.some(power => !isPower(power)) ||
         new Set(team.used).size !== team.used.length) invalid(`الفريق ${id}`);
   }
   if (session.teams.A.color.toLowerCase() === session.teams.B.color.toLowerCase()) invalid('ألوان الفرق');
+}
+
+/** Returns the IDs of all regular questions, used by later checks. */
+function validateCategoriesAndTiles(session: Session): Set<string> {
   if (!Array.isArray(session.categories) || ![4, 6, 8].includes(session.categories.length) ||
-      session.categories.some(c => !object(c) || !string(c.id) || !string(c.name) || !image(c.image)) ||
-      new Set(session.categories.map(c => c.id)).size !== session.categories.length) invalid('التصنيفات');
+      session.categories.some(category => !isObject(category) || !isNonEmptyText(category.id) || !isNonEmptyText(category.name) || !isValidImage(category.image)) ||
+      new Set(session.categories.map(category => category.id)).size !== session.categories.length) invalid('التصنيفات');
   if (!Array.isArray(session.tiles) || session.tiles.length !== session.categories.length * 6) invalid('عدد الأسئلة');
-  const ids = new Set<string>();
-  const grid = new Set<string>();
-  const cats = new Set(session.categories.map(c => c.id));
+  const questionIds = new Set<string>();
+  /** "category:owner:points" — each slot on the board appears exactly once. */
+  const boardSlots = new Set<string>();
+  const categoryIds = new Set(session.categories.map(category => category.id));
   for (const tile of session.tiles) {
-    if (!object(tile) || !teamId(tile.owner) || typeof tile.completed !== 'boolean' || !object(tile.question)) invalid('سؤال غير صالح');
-    const q = tile.question;
-    if (!string(q.id) || ids.has(q.id) || !cats.has(q.categoryId) || ![200,400,600].includes(q.points) ||
-        ![1,2,3,4,5].includes(q.difficultyLevel) || !string(q.question) || !string(q.answer) || !image(q.image) || !validOptionalExplanation(q.explanation)) invalid('محتوى السؤال');
-    if ((q.points === 200 && ![1,2].includes(Number(q.difficultyLevel))) ||
-        (q.points === 400 && ![2,3].includes(Number(q.difficultyLevel))) ||
-        (q.points === 600 && ![3,4].includes(Number(q.difficultyLevel)))) invalid('صعوبة السؤال');
-    const key = `${q.categoryId}:${tile.owner}:${q.points}`;
-    if (grid.has(key) || (!tile.completed && tile.outcome !== undefined) || (tile.completed && !outcome(tile.outcome))) invalid('توزيع الأسئلة');
-    ids.add(q.id); grid.add(key);
+    if (!isObject(tile) || !isTeamId(tile.owner) || typeof tile.completed !== 'boolean' || !isObject(tile.question)) invalid('سؤال غير صالح');
+    const question = tile.question;
+    if (!isNonEmptyText(question.id) || questionIds.has(question.id) || !categoryIds.has(question.categoryId) ||
+        ![200, 400, 600].includes(question.points) || ![1, 2, 3, 4, 5].includes(question.difficultyLevel) ||
+        !isNonEmptyText(question.question) || !isNonEmptyText(question.answer) || !isValidImage(question.image) ||
+        !validOptionalExplanation(question.explanation)) invalid('محتوى السؤال');
+    if ((question.points === 200 && ![1, 2].includes(Number(question.difficultyLevel))) ||
+        (question.points === 400 && ![2, 3].includes(Number(question.difficultyLevel))) ||
+        (question.points === 600 && ![3, 4].includes(Number(question.difficultyLevel)))) invalid('صعوبة السؤال');
+    const slot = `${question.categoryId}:${tile.owner}:${question.points}`;
+    // Only completed tiles carry an outcome.
+    if (boardSlots.has(slot) || (!tile.completed && tile.outcome !== undefined) || (tile.completed && !isOutcome(tile.outcome))) invalid('توزيع الأسئلة');
+    questionIds.add(question.id);
+    boardSlots.add(slot);
   }
-  if (session.activeId !== undefined && (!ids.has(session.activeId) || session.tiles.find(t => t.question.id === session.activeId)?.completed)) invalid('السؤال النشط');
-  if (session.activePower !== undefined && (!power(session.activePower) || !teamId(session.activePowerTeam))) invalid('القوة الخاصة');
+  return questionIds;
+}
+
+function validateActiveQuestion(session: Session, questionIds: Set<string>): void {
+  const activeTile = () => session.tiles.find(tile => tile.question.id === session.activeId);
+  if (session.activeId !== undefined && (!questionIds.has(session.activeId) || activeTile()?.completed)) invalid('السؤال النشط');
+  if (session.activePower !== undefined && (!isPower(session.activePower) || !isTeamId(session.activePowerTeam))) invalid('القوة الخاصة');
   if (session.activePower === undefined && session.activePowerTeam !== undefined) invalid('صاحب القوة');
-  if (session.activePower === 'gift' && session.activeId && session.tiles.find(tile=>tile.question.id===session.activeId)?.question.points !== 600) invalid('قيمة سؤال الهدية');
-  if (['prequestion','question','scoring'].includes(session.phase) && !session.activeId) invalid('السؤال النشط مفقود');
-  if (session.phase === 'result' && !outcome(session.result)) invalid('نتيجة نهائية مفقودة');
+  if (session.activePower === 'gift' && session.activeId && activeTile()?.question.points !== 600) invalid('قيمة سؤال الهدية');
+  if (['prequestion', 'question', 'scoring'].includes(session.phase) && !session.activeId) invalid('السؤال النشط مفقود');
+  if (session.phase === 'result' && !isOutcome(session.result)) invalid('نتيجة نهائية مفقودة');
   if (session.phase.startsWith('tie-') && !session.tie) invalid('الجولة الفاصلة مفقودة');
   if (session.phase === 'correction' && (!session.correction || !session.lastRecord)) invalid('تصحيح مفقود');
   if (session.phase === 'question' && session.timerEnabled && !session.timer) invalid('مؤقت مفقود');
-  if (session.timer !== undefined && !timer(session.timer)) invalid('المؤقت');
-  if (session.result !== undefined && !outcome(session.result)) invalid('النتيجة');
+  if (session.timer !== undefined && !isValidTimer(session.timer)) invalid('المؤقت');
+  if (session.result !== undefined && !isOutcome(session.result)) invalid('النتيجة');
+}
+
+function validateScoreRecords(session: Session, questionIds: Set<string>): void {
   if (session.history !== undefined && (!Array.isArray(session.history) || session.history.length > session.tiles.length ||
       new Set(session.history.map(record => record?.questionId)).size !== session.history.length)) invalid('سجل الأسئلة');
-  for (const r of [...(session.history ?? []), ...(session.lastRecord ? [session.lastRecord] : [])]) {
-    if (!object(r) || !ids.has(r.questionId) || !outcome(r.outcome) || !teamId(r.turnBefore) ||
-        !object(r.before) || !object(r.after) || !['A','B'].every(id => Number.isSafeInteger((r.before as Record<string,unknown>)[id]) && Number.isSafeInteger((r.after as Record<string,unknown>)[id])) ||
-        typeof r.corrected !== 'boolean' || (r.power !== undefined && (!power(r.power) || !teamId(r.powerTeam)))) invalid('سجل النقاط');
+  const records: ScoreRecord[] = [...(session.history ?? []), ...(session.lastRecord ? [session.lastRecord] : [])];
+  for (const record of records) {
+    const scores = (side: unknown) => side as Record<string, unknown>;
+    if (!isObject(record) || !questionIds.has(record.questionId) || !isOutcome(record.outcome) || !isTeamId(record.turnBefore) ||
+        !isObject(record.before) || !isObject(record.after) ||
+        !['A', 'B'].every(id => Number.isSafeInteger(scores(record.before)[id]) && Number.isSafeInteger(scores(record.after)[id])) ||
+        typeof record.corrected !== 'boolean' || (record.power !== undefined && (!isPower(record.power) || !isTeamId(record.powerTeam)))) invalid('سجل النقاط');
   }
-  if (session.correction !== undefined && (!object(session.correction) || !object(session.correction.original) ||
-      (session.correction.selected !== undefined && !outcome(session.correction.selected)))) invalid('التصحيح');
-  if (session.correction) validateSession({ ...session, ...session.correction.original, correction: undefined }, depth + 1);
-  if (!session.tie) invalid('بنك الجولة الفاصلة مفقود');
-  if (session.tie !== undefined) {
-    const t = session.tie;
-    if (!object(t) || (t.format !== undefined && t.format !== 'shootout') || !Array.isArray(t.questions) || t.questions.length !== session.tieLimit * (t.format === 'shootout' ? 2 : 1) ||
-        !Array.isArray(t.confirmed) || t.confirmed.length > t.questions.length || !teamId(t.first) ||
-        typeof t.earlyDraw !== 'boolean' || !['intro','ready','question','scoring','correction','finished'].includes(String(t.status)) ||
-        t.questions.some(q => !object(q) || !string(q.id) || ids.has(q.id) || 'points' in q || ![4,5].includes(q.difficultyLevel) || !string(q.question) || !string(q.answer) || !image(q.image) || !validOptionalExplanation(q.explanation)) ||
-        new Set(t.questions.map(q => q.id)).size !== t.questions.length || t.confirmed.some(o => !outcome(o))) invalid('الجولة الفاصلة');
-    if (t.pending !== undefined && (!object(t.pending) || t.pending.index !== t.confirmed.length ||
-        (t.pending.timer !== undefined && !timer(t.pending.timer)) ||
-        (t.pending.revealed !== undefined && typeof t.pending.revealed !== 'boolean'))) invalid('السؤال الفاصل المعلق');
-    if (t.format === 'shootout') {
-      if (t.confirmed.some((answer,index)=>answer !== 'neither' && answer !== (index % 2 === 0 ? t.first : t.first === 'A' ? 'B' : 'A'))) invalid('إجابة الفريق الآخر');
-      for (let index=1;index<t.confirmed.length;index++) if (shootoutResult({...t,confirmed:t.confirmed.slice(0,index)}) !== undefined) invalid('استمرار الجولة بعد الفوز');
-      if (session.phase === 'result' && !t.earlyDraw && t.status === 'finished' && session.result !== shootoutResult(t)) invalid('نتيجة الجولة الفاصلة');
-      if (session.phase === 'tie-question' && session.timer?.phase === 'steal') invalid('فرصة الفريق الآخر');
-    } else if (t.confirmed.slice(0,-1).some(answer=>answer!=='neither')) invalid('استمرار الجولة بعد الفوز');
-    if (['tie-question','tie-scoring'].includes(session.phase) && (!t.pending || t.pending.index >= t.questions.length)) invalid('سؤال فاصل مفقود');
-    if (t.correction !== undefined && (!object(t.correction) || !object(t.correction.original) ||
-        (t.correction.selected !== undefined && !outcome(t.correction.selected)))) invalid('تصحيح الجولة الفاصلة');
-    if (t.correction) validateSession({ ...session, phase: t.correction.original.status === 'finished' ? 'result' : 'tie-ready',
-      result: t.correction.original.status === 'finished' ? shootoutResult(t.correction.original) : undefined,
-      tie: t.correction.original, correction: undefined }, depth + 1);
+}
+
+function validateTiebreaker(session: Session, tie: TieBreakerState, questionIds: Set<string>, depth: number): void {
+  const isShootout = tie.format === 'shootout';
+  // Shootouts need two questions per attempt (one per team); old sudden-death saves need one.
+  if (!isObject(tie) || (tie.format !== undefined && !isShootout) || !Array.isArray(tie.questions) ||
+      tie.questions.length !== session.tieLimit * (isShootout ? 2 : 1) ||
+      !Array.isArray(tie.confirmed) || tie.confirmed.length > tie.questions.length || !isTeamId(tie.first) ||
+      typeof tie.earlyDraw !== 'boolean' || !TIE_STATUSES.includes(String(tie.status)) ||
+      tie.questions.some(question => !isObject(question) || !isNonEmptyText(question.id) || questionIds.has(question.id) ||
+        'points' in question || ![4, 5].includes(question.difficultyLevel) || !isNonEmptyText(question.question) ||
+        !isNonEmptyText(question.answer) || !isValidImage(question.image) || !validOptionalExplanation(question.explanation)) ||
+      new Set(tie.questions.map(question => question.id)).size !== tie.questions.length ||
+      tie.confirmed.some(outcome => !isOutcome(outcome))) invalid('الجولة الفاصلة');
+  if (tie.pending !== undefined && (!isObject(tie.pending) || tie.pending.index !== tie.confirmed.length ||
+      (tie.pending.timer !== undefined && !isValidTimer(tie.pending.timer)) ||
+      (tie.pending.revealed !== undefined && typeof tie.pending.revealed !== 'boolean'))) invalid('السؤال الفاصل المعلق');
+  if (isShootout) {
+    // Attempt i belongs to the first team when i is even; only that team can be credited.
+    if (tie.confirmed.some((answer, index) => answer !== 'neither' && answer !== (index % 2 === 0 ? tie.first : tie.first === 'A' ? 'B' : 'A'))) {
+      invalid('إجابة الفريق الآخر');
+    }
+    // No attempt may be confirmed after the shootout was already decided.
+    for (let index = 1; index < tie.confirmed.length; index++) {
+      if (shootoutResult({ ...tie, confirmed: tie.confirmed.slice(0, index) }) !== undefined) invalid('استمرار الجولة بعد الفوز');
+    }
+    if (session.phase === 'result' && !tie.earlyDraw && tie.status === 'finished' && session.result !== shootoutResult(tie)) invalid('نتيجة الجولة الفاصلة');
+    if (session.phase === 'tie-question' && session.timer?.phase === 'steal') invalid('فرصة الفريق الآخر');
+  } else if (tie.confirmed.slice(0, -1).some(answer => answer !== 'neither')) invalid('استمرار الجولة بعد الفوز');
+  if (['tie-question', 'tie-scoring'].includes(session.phase) && (!tie.pending || tie.pending.index >= tie.questions.length)) invalid('سؤال فاصل مفقود');
+  if (tie.correction !== undefined && (!isObject(tie.correction) || !isObject(tie.correction.original) ||
+      (tie.correction.selected !== undefined && !isOutcome(tie.correction.selected)))) invalid('تصحيح الجولة الفاصلة');
+  if (tie.correction) {
+    // Validate the session as it was before the tiebreaker correction was opened.
+    const original = tie.correction.original;
+    validateSession({
+      ...session,
+      phase: original.status === 'finished' ? 'result' : 'tie-ready',
+      result: original.status === 'finished' ? shootoutResult(original) : undefined,
+      tie: original,
+      correction: undefined
+    }, depth + 1);
   }
 }

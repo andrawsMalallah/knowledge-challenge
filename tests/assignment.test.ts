@@ -1,18 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import type { Category } from '../src/types/game.ts';
+import { selectRandomCategoryIds } from '../src/engine/assignment.ts';
 
-// Resolve the engine's Vite-style imports when running directly with Node.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.includes('/src/engine/') && specifier.startsWith('.') && !/\.[^/]+$/.test(specifier)) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  }
-});
-const { selectRandomCategoryIds } = await import('../src/engine/assignment.ts');
 const categories: Category[] = Array.from({length:12}, (_, index) => ({
   id:`general/topic-${index}`,name:`تصنيف ${index}`,isPlayable:true
 }));

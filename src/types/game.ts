@@ -33,6 +33,7 @@ export interface TieQuestion {
 export interface Category {
   id: string;
   name: string;
+  /** Banner image; only older saved games carry one. */
   image?: string;
   questionFile?: string;
   isPlayable?: boolean;
@@ -64,6 +65,7 @@ export interface SessionSnapshot {
   tie?: TieBreakerState;
 }
 export interface TieBreakerState {
+  /** Missing on older saves, which used the retired sudden-death format. */
   format?: 'shootout';
   correctionEligible?: boolean;
   questions: TieQuestion[];
@@ -89,10 +91,10 @@ export interface Session {
   activePower?: Power;
   activePowerTeam?: TeamId;
   result?: Outcome;
-  pendingOutcome?: Outcome;
   timer?: TimerState;
   lastRecord?: ScoreRecord;
   correction?: CorrectionState;
   boardScrollY?: number;
+  /** Every confirmed regular result, kept in saves and backups; not shown in the interface. */
   history?: ScoreRecord[];
 }

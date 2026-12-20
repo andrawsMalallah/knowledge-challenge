@@ -2,6 +2,30 @@
 
 A short record of what each working session changed, so the next session (or another AI tool) can continue from the latest state. Newest first.
 
+## 2026-12-20: code cleanup (no behavior change) and Vite security fix
+
+Work is on branch `claude/project-cleanup-features-5fcb6b` (worktree). **Nothing is committed yet.** Plan: `docs/superpowers/plans/2026-12-20-cleanup-refactor.md`. The question and category tables in `database/` were not touched.
+
+**User decisions:** the game's behavior must stay exactly the same; fix unclear programming names (not question text); new features come after the cleanup. `AGENTS.md` and this file are **kept and updated, not deleted**. The README also carries the contributor rules from `AGENTS.md`.
+
+**What changed:**
+- `App.svelte` is down to about 80 lines. State and logic live in `src/app/` (rune classes: `AppState` plus setup, preparation, saved data, updates, tab ownership, game actions, admin route, board scroll and timer loop). Layout pieces are in `src/components/layout/`.
+- Components are grouped into `ui/`, `category/`, `game/`, `admin/`, `layout/` and `screens/`. All question screens share `game/QuestionCard.svelte`; shared read-only helpers are in `src/engine/sessionQueries.ts`.
+- Shared constants are in `src/config/gameConfig.ts`. `global.css` is readable again, with 8 `--color-*` tokens.
+- Dead fields removed: `pendingOutcome`, `savePreparation`, `selectTiebreakers`. Fields old saves still need are kept with comments.
+- Names and comments improved across the engine, services and components; long validators split into named steps (same order). One download helper: `src/services/download.ts`.
+- Tests moved to `tests/` and run with `npm test` (63 tests).
+- Vite updated from 6.4.5 to `^6.4.6` to fix a critical advisory (GHSA-p4f5-76q4-ffq7). It matters here because `npm run dev` binds to `0.0.0.0`. `npm audit` now reports 0 vulnerabilities.
+
+**How behavior was verified:** old and new builds ran side by side in the browser with a seeded `Math.random`; 40 DOM snapshots and 22 text hashes were identical. Differential runs of old vs new engine, validator, assignment, question-file parser and backup code found 0 differences. Compiled `dist/data`, `_headers` and the JS bundle hash match the pre-cleanup build.
+
+**Open notes:**
+- `TieQuestionScreen`'s steal-timer label looks unreachable (active power is cleared before tiebreakers). It was kept on purpose; removing it is a separate decision.
+- Minor: `CategoryCount` and `QuestionHistoryModalHandle` are exported but used only in their own files.
+- Not verified: admin downloads/uploads and backup/history downloads by clicking through the UI, offline/update flow, real Android/iOS devices, deployment.
+
+**Next:** the user will review, then ask for a commit. New features come after that.
+
 ## 2026-12-08: question bank expansion, 20 → 30 per tier
 
 **Decision (user-approved):** grow every subcategory from 20 to 30 questions per tier (60 → 90), working in subcategory ID order, two subcategories per round, with a review after each round. New questions copy each pool's existing level split, and no new fact may repeat a fact already asked anywhere in the bank (other subcategories and tiebreakers included). `AGENTS.md` records the new rule.

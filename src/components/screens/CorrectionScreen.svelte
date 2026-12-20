@@ -1,23 +1,24 @@
 <script lang="ts">
-  import ActionButton from '../ActionButton.svelte';
-  import AnswerReveal from '../AnswerReveal.svelte';
-  import OutcomeChoices, { teamOutcomeOptions } from '../OutcomeChoices.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import AnswerReveal from '../game/AnswerReveal.svelte';
+  import OutcomeChoices, { teamOutcomeOptions } from '../game/OutcomeChoices.svelte';
+  import QuestionCard from '../game/QuestionCard.svelte';
   import type { Outcome, Session } from '../../types/game';
 
   let { game, busy, onSelectOutcome, onFinish }: {
     game: Session; busy: boolean; onSelectOutcome: (outcome: Outcome) => void; onFinish: (save: boolean) => void;
   } = $props();
-  const correctedQuestion = $derived(game.tiles.find(tile=>tile.question.id===game.lastRecord?.questionId)?.question);
+
+  const correctedQuestion = $derived(game.tiles.find(tile => tile.question.id === game.lastRecord?.questionId)?.question);
 </script>
 
-<section class="card question">
-  <span class="eyebrow">تصحيح آخر نتيجة</span>
+<QuestionCard eyebrow="تصحيح آخر نتيجة">
   <h1>تعديل نتيجة السؤال الأخير</h1>
   <p class="muted">{correctedQuestion?.question}</p>
   <AnswerReveal answer={correctedQuestion?.answer ?? ''}/>
   <OutcomeChoices options={teamOutcomeOptions(game.teams)} selected={game.correction?.selected} onSelect={onSelectOutcome} disabled={busy}/>
   <div class="actions">
-    <ActionButton label="تأكيد التصحيح" disabled={busy || !game.correction?.selected} onclick={()=>onFinish(true)}/>
-    <ActionButton label="إلغاء التصحيح" secondary disabled={busy} onclick={()=>onFinish(false)}/>
+    <ActionButton label="تأكيد التصحيح" disabled={busy || !game.correction?.selected} onclick={() => onFinish(true)}/>
+    <ActionButton label="إلغاء التصحيح" secondary disabled={busy} onclick={() => onFinish(false)}/>
   </div>
-</section>
+</QuestionCard>

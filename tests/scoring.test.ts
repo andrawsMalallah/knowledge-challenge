@@ -1,19 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { opposite, scoreDelta } from '../src/engine/rules.ts';
 import type { Difficulty, Outcome, Session, TeamId, Tier } from '../src/types/game.ts';
-
-// Vite resolves extensionless TypeScript imports; Node's test runner needs the suffix.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.includes('/src/engine/') && specifier.startsWith('.') && !/\.[^/]+$/.test(specifier)) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  }
-});
-const { confirmScoring, beginCorrection, setCorrectionOutcome, confirmCorrection } = await import('../src/engine/correction.ts');
+import { confirmScoring, beginCorrection, setCorrectionOutcome, confirmCorrection } from '../src/engine/correction.ts';
 
 function scoringSession(owner: TeamId, points: Tier): Session {
   const difficultyLevel: Difficulty = points === 200 ? 1 : points === 400 ? 3 : 4;

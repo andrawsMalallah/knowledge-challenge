@@ -1,10 +1,12 @@
 <script lang="ts">
   import CategoryBranch from './CategoryBranch.svelte';
   import CategoryLeaf from './CategoryLeaf.svelte';
-  import type { CategoryNode } from '../types/catalog';
-  let {node,childrenByParent,selectedIds,remainingQuestionsById,limit,onToggle}: {
-    node:CategoryNode; childrenByParent:Map<string,CategoryNode[]>; selectedIds:string[];remainingQuestionsById:Map<string,number>;limit:number;onToggle:(id:string)=>void;
-  }=$props();
+  import type { CategoryNode } from '../../types/catalog';
+  /** A main category (expandable group) or, for leaf nodes, a selectable subcategory. */
+  let { node, childrenByParent, selectedIds, remainingQuestionsById, limit, onToggle }: {
+    node: CategoryNode; childrenByParent: Map<string, CategoryNode[]>; selectedIds: string[];
+    remainingQuestionsById: Map<string, number>; limit: number; onToggle: (id: string) => void;
+  } = $props();
   let expanded=$state(false);
   const children=$derived(childrenByParent.get(node.id) ?? []);
 </script>
@@ -29,5 +31,9 @@
 {/if}
 
 <style>
-  .subcategory-count { flex: none; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .subcategory-count {
+    flex: none;
+    color: var(--color-text-soft);
+    font-variant-numeric: tabular-nums;
+  }
 </style>

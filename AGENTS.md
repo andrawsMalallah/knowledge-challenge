@@ -9,7 +9,9 @@ There is no application backend, database server or player account system.
 
 Use Node.js 24 or newer; `.node-version` pins 24.19.0. Use npm and the existing
 `package-lock.json`. Work with Windows-compatible commands and UTF-8 files.
-Read `README.md` for detailed gameplay, content and deployment documentation.
+Read `README.md` for detailed gameplay, content and deployment documentation,
+the project structure and the same rules written for human contributors. Keep
+this file and the README's "Rules for contributors and AI assistants" in step.
 
 ## Working agreement
 
@@ -36,25 +38,42 @@ Read `README.md` for detailed gameplay, content and deployment documentation.
 
 ## Code map and conventions
 
-- `src/App.svelte`: Svelte rune state, game orchestration, save checkpoints,
-  timers, screen routing and hash-based admin navigation. It owns all state and
-  persistence; screens receive data and report actions through callbacks.
-- `src/components/screens/`: one presentational component per game screen
-  (home, setup, board, question flow, corrections, tiebreaker, result). They
-  never save or change the session themselves.
+- `src/App.svelte` (about 80 lines): creates the controllers in `src/app/` in a
+  fixed order (their effects run in that order; keep it) and renders
+  `components/layout/`. The app layer owns all state and persistence.
+- `src/app/`: Svelte rune classes. `appState.svelte.ts` holds shared state
+  (game, screen, busy/error, dialogs) and the save helpers (`persist`,
+  `persistAndMarkUsed`, `retrySave`, `requestConfirmation`). Controllers
+  receive it: setup, preparation, saved data/backups, updates, tab ownership,
+  game actions, admin route, board scroll and the timer loop.
+- `src/components/screens/`: one presentational component per game screen.
+  They never save or change the session; they report actions via callbacks.
+- `src/components/` subfolders: `ui/` (buttons, toggles, radio settings,
+  confirmation dialog), `game/` (`QuestionCard` wrapper used by all question
+  screens, answer, outcomes, timer, shootout scoreboard, history dialog),
+  `category/` (setup tree and search), `layout/` (navbar, read-only overlay,
+  `ScreenRouter`), `admin/` (login and bank panel).
 - `src/engine/`: assignment, rules/scoring, lifelines, lifecycle, timers,
-  corrections and tiebreaker transitions. Keep game rules here rather than
-  duplicating them in view components.
-- `src/components/`: reusable UI, category tree, question/answer rendering,
-  outcome choices, confirmations, timer, shootout scoreboard and admin screens.
-  Display numbers with `formatNumber` from `src/services/formatting.ts`.
+  corrections and tiebreaker transitions, plus `sessionQueries.ts` for shared
+  read-only session helpers. Keep game rules here, not in view components.
+- `src/config/gameConfig.ts`: shared constants (team IDs, palette and default
+  names/colours, Gift/Steal points, timer intervals, file-size limits). Put a
+  value here when more than one module uses it; single-module limits stay as a
+  named constant in their own file. Never inline these numbers again.
 - `src/services/`: content loading/validation, preparation, IndexedDB storage,
-  preferences, backups, history, tab ownership, updates and GitHub publishing.
+  preferences, backups, history, tab ownership, updates, downloads
+  (`download.ts`) and GitHub publishing. Display numbers with `formatNumber`
+  from `src/services/formatting.ts`.
 - `src/types/`: shared TypeScript contracts. Strict checking includes unused
   locals/parameters. Shared `.mjs` modules use adjacent `.d.mts` declarations.
-- `src/styles/global.css`: shared styles; component-specific styles may live in
-  Svelte style blocks. Reuse existing components and classes before adding new
-  ones. Use descriptive names, typed interfaces and comments explaining intent.
+- `src/styles/global.css`: shared styles in readable, sectioned rules (never
+  minified); colours used in several places are `--color-*` custom properties
+  in `:root`. Component-specific styles may live in Svelte style blocks. Reuse
+  existing components and classes before adding new ones. Use descriptive
+  names (no one- or two-letter identifiers), typed interfaces and comments
+  explaining intent.
+- `tests/`: Node test runner files (`npm test`); `tests/support/` holds the
+  hook that resolves extensionless TypeScript imports from `src/`.
 - Preserve Arabic/RTL presentation, readable errors, labels, keyboard focus and
   accessible dialogs. Avoid injecting untrusted HTML. Keep user-facing text free
   of internal implementation detail.
@@ -181,9 +200,7 @@ npm run validate:bank
 npm run generate:guide
 npm run generate:guide:check
 npm run check
-node --test scripts/database.test.mjs scripts/question-history.test.mjs scripts/admin.test.ts
-node --test scripts/scoring.test.ts
-node --test scripts/assignment.test.ts
+npm test
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 git diff --check
@@ -193,8 +210,11 @@ git diff --check
 `node scripts/validate-bank.mjs --check-only` for validation without that write.
 `generate:guide:check` validates tables and checks freshness without writing.
 `build` validates the bank, runs Svelte/TypeScript checks, then builds with Vite;
-it does not run the focused Node tests or check guide freshness automatically.
-There is no npm test, lint or formatter script and no full gameplay test suite.
+it does not run `npm test` or check guide freshness automatically. There is no
+lint or formatter script and no full gameplay (browser) test suite.
+`npm run dev` binds to `0.0.0.0`, so the dev server is reachable on the local
+network: keep Vite at a patched version (currently `^6.4.6`) and re-run
+`npm audit` after dependency changes.
 
 For behavior changes, add/update relevant tests and run affected checks before
 claiming completion. Run `npm audit` after approved dependency changes and report

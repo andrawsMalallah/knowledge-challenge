@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Team, TeamId } from '../types/game';
-  import type { TimerState } from '../engine/timer';
-  import { opposite } from '../engine/rules';
+  import type { Team, TeamId } from '../../types/game';
+  import type { TimerState } from '../../engine/timer';
+  import { opposite } from '../../engine/rules';
   let {teams,owner,firstResponder=owner,timer,showAnswerTurn=false,ownerLabel='السؤال من اختيار'}: {
     teams:Record<TeamId,Team>;owner:TeamId;firstResponder?:TeamId;timer?:TimerState;showAnswerTurn?:boolean;ownerLabel?:string;
   }=$props();

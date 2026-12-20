@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Session, TieBreakerState } from '../src/types/game.ts';
+import { canCorrectTieFromReady, canCorrectTieFromResult, categoryName, firstResponder } from '../src/engine/sessionQueries.ts';
+
+function tie(overrides: Partial<TieBreakerState>): TieBreakerState {
+  return { format: 'shootout', questions: [], confirmed: ['A'], first: 'A', status: 'ready', earlyDraw: false, ...overrides };
+}
+
+test('ready screen allows tie correction only with a confirmed, unopened, eligible attempt', () => {
+  assert.equal(canCorrectTieFromReady(tie({})), true);
+  assert.equal(canCorrectTieFromReady(tie({ pending: { index: 1 } })), false);
+  assert.equal(canCorrectTieFromReady(tie({ correctionEligible: false })), false);
+  assert.equal(canCorrectTieFromReady(tie({ confirmed: [] })), false);
+  // The ready screen ignores earlyDraw; only the result screen checks it.
+  assert.equal(canCorrectTieFromReady(tie({ earlyDraw: true })), true);
+});
+
+test('result screen allows tie correction only for a confirmed, eligible, non-early-draw tie', () => {
+  assert.equal(canCorrectTieFromResult(undefined), false);
+  assert.equal(canCorrectTieFromResult(tie({})), true);
+  assert.equal(canCorrectTieFromResult(tie({ confirmed: [] })), false);
+  assert.equal(canCorrectTieFromResult(tie({ correctionEligible: false })), false);
+  assert.equal(canCorrectTieFromResult(tie({ earlyDraw: true })), false);
+  // The result screen ignores a pending attempt; only the ready screen checks it.
+  assert.equal(canCorrectTieFromResult(tie({ pending: { index: 1 } })), true);
+});
+
+const game = {
+  categories: [{ id: 'general/mixed', name: 'معلومات متنوعة' }],
+  activePower: undefined, activePowerTeam: undefined
+} as unknown as Session;
+
+test('categoryName finds the display name, or undefined for an unknown category', () => {
+  assert.equal(categoryName(game, 'general/mixed'), 'معلومات متنوعة');
+  assert.equal(categoryName(game, 'missing'), undefined);
+});
+
+test('firstResponder is the tile owner unless Steal is active', () => {
+  assert.equal(firstResponder(game, 'A'), 'A');
+  assert.equal(firstResponder({ ...game, activePower: 'risk', activePowerTeam: 'A' }, 'A'), 'A');
+  assert.equal(firstResponder({ ...game, activePower: 'steal', activePowerTeam: 'B' }, 'A'), 'B');
+  assert.equal(firstResponder({ ...game, activePower: 'steal', activePowerTeam: undefined }, 'A'), 'A');
+});

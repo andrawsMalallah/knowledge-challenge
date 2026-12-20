@@ -1,18 +1,26 @@
 <script lang="ts">
-  import type { CategoryCatalog, CategoryNode } from '../types/catalog';
-  import { searchCatalog } from '../services/categoryCatalog';
+  import type { CategoryCatalog, CategoryNode } from '../../types/catalog';
+  import { searchCatalog } from '../../services/categoryCatalog';
   import CategoryBranch from './CategoryBranch.svelte';
   import CategoryLeaf from './CategoryLeaf.svelte';
-  let {catalog,selectedIds,usedQuestionIds,tiebreakerCount,limit,onToggle}: {catalog:CategoryCatalog;selectedIds:string[];usedQuestionIds:string[];tiebreakerCount:number;limit:number;onToggle:(id:string)=>void}=$props();
+  let { catalog, selectedIds, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
+    catalog: CategoryCatalog; selectedIds: string[]; usedQuestionIds: string[]; tiebreakerCount: number; limit: number;
+    onToggle: (id: string) => void;
+  } = $props();
+
+  /** What the host typed; `search` follows it after a short pause. */
   let query=$state('');
+  /** Search waits for typing to pause, then shows results in pages of this size. */
+  const SEARCH_DEBOUNCE_MS=180;
+  const RESULTS_PAGE_SIZE=40;
   let search=$state('');
-  let visibleCount=$state(40);
+  let visibleCount=$state(RESULTS_PAGE_SIZE);
   $effect(()=>{
     const value=query;
-    const debounce=setTimeout(()=>{search=value;visibleCount=40;},180);
+    const debounce=setTimeout(()=>{search=value;visibleCount=RESULTS_PAGE_SIZE;},SEARCH_DEBOUNCE_MS);
     return ()=>clearTimeout(debounce);
   });
-  const byId=$derived(new Map(catalog.nodes.map(node=>[node.id,node])));
+  const nodesById=$derived(new Map(catalog.nodes.map(node=>[node.id,node])));
   const childrenByParent=$derived.by(()=>{
     const children=new Map<string,CategoryNode[]>();
     for(const node of catalog.nodes)if(node.parentId)children.set(node.parentId,[...(children.get(node.parentId) ?? []),node]);
@@ -20,6 +28,7 @@
   });
   const results=$derived(searchCatalog(catalog,search));
   const selected=$derived(catalog.nodes.filter(node=>node.kind==='topic' && node.isPlayable && selectedIds.includes(node.id)));
+  /** Unused questions left per subcategory, shown next to each name. Used IDs look like normal/<category>/<subcategory>/<n>. */
   const remainingQuestionsById=$derived.by(()=>{
     const usedCounts=new Map<string,number>();
     for(const questionId of usedQuestionIds){
@@ -51,10 +60,10 @@
       {/each}
     </div>
     {#if !results.length}<p>لا توجد تصنيفات مطابقة.</p>{/if}
-    {#if results.length>visibleCount}<button type="button" class="secondary" onclick={()=>visibleCount+=40}>عرض المزيد</button>{/if}
+    {#if results.length>visibleCount}<button type="button" class="secondary" onclick={()=>visibleCount+=RESULTS_PAGE_SIZE}>عرض المزيد</button>{/if}
   {:else}
     {#each catalog.roots as id (id)}
-      {@const node=byId.get(id)}
+      {@const node=nodesById.get(id)}
       {#if node}<CategoryBranch {node} {childrenByParent} {selectedIds} {remainingQuestionsById} {limit} {onToggle}/>{/if}
     {/each}
     <section class="tiebreaker-summary" aria-label={`أسئلة الجولة الفاصلة، ${remainingTiebreakers} سؤالًا متبقيًا`}>
@@ -66,8 +75,29 @@
 </div>
 
 <style>
-  .tiebreaker-summary { margin-top: 18px; padding: 18px 14px 4px; border-top: 1px solid #52525b; }
-  .tiebreaker-summary-heading { display: flex; align-items: center; gap: .55rem; color: #f8fafc; }
-  .tiebreaker-summary-heading bdi { flex: none; color: #cbd5e1; font-variant-numeric: tabular-nums; }
-  .tiebreaker-summary p { margin: 6px 0 0; color: #b0b0bb; font-size: .85rem; line-height: 1.8; }
+  .tiebreaker-summary {
+    margin-top: 18px;
+    padding: 18px 14px 4px;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .tiebreaker-summary-heading {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    color: var(--color-text-bright);
+  }
+
+  .tiebreaker-summary-heading bdi {
+    flex: none;
+    color: var(--color-text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tiebreaker-summary p {
+    margin: 6px 0 0;
+    color: #b0b0bb;
+    font-size: .85rem;
+    line-height: 1.8;
+  }
 </style>

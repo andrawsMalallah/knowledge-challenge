@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ActionButton from '../ActionButton.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
   let { savedSummary, deleteDisabled, onNewGame, onResume, onDeleteSaved }: {
     savedSummary: string; deleteDisabled: boolean; onNewGame: () => void; onResume: () => void; onDeleteSaved: () => void;
   } = $props();

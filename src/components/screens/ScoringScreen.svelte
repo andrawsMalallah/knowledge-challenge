@@ -1,27 +1,35 @@
 <script lang="ts">
-  import ActionButton from '../ActionButton.svelte';
-  import AnswerReveal from '../AnswerReveal.svelte';
-  import OutcomeChoices, { teamOutcomeOptions } from '../OutcomeChoices.svelte';
-  import QuestionMedia from '../QuestionMedia.svelte';
-  import QuestionTeams from '../QuestionTeams.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import AnswerReveal from '../game/AnswerReveal.svelte';
+  import LegacyQuestionImage from '../game/LegacyQuestionImage.svelte';
+  import OutcomeChoices, { teamOutcomeOptions } from '../game/OutcomeChoices.svelte';
+  import QuestionCard from '../game/QuestionCard.svelte';
+  import QuestionTeams from '../game/QuestionTeams.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
-  import type { Outcome, Session, Tile } from '../../types/game';
+  import type { Outcome, Power, Session, Tile } from '../../types/game';
 
   let { game, active, busy, selectedOutcome, onSelectOutcome, onMediaOpenChange, onConfirm }: {
     game: Session; active: Tile; busy: boolean; selectedOutcome: Outcome | undefined;
     onSelectOutcome: (outcome: Outcome) => void; onMediaOpenChange: (open: boolean) => void; onConfirm: () => void;
   } = $props();
-  const powerExplanation = $derived(game.activePower==='risk'?' — مضاعفة النقاط عند النجاح، وخصم قيمة السؤال عند عدم النجاح':game.activePower==='gift'?' — 200 نقطة مُنحت مسبقًا، والمكافأة تعتمد على الإجابة':' — الفريق الخاطف أجاب أولًا');
+
+  /** Reminds the host how the active power changes scoring before they confirm. */
+  const POWER_SCORING_HINTS: Record<Power, string> = {
+    risk: ' — مضاعفة النقاط عند النجاح، وخصم قيمة السؤال عند عدم النجاح',
+    gift: ' — 200 نقطة مُنحت مسبقًا، والمكافأة تعتمد على الإجابة',
+    steal: ' — الفريق الخاطف أجاب أولًا'
+  };
 </script>
 
-<section class="card question">
-  <QuestionTeams teams={game.teams} owner={active.owner}/>
-  <span class="eyebrow">تأكيد الإجابة</span>
+<QuestionCard eyebrow="تأكيد الإجابة">
+  {#snippet beforeEyebrow()}
+    <QuestionTeams teams={game.teams} owner={active.owner}/>
+  {/snippet}
   <h1>{active.question.question}</h1>
-  {#if active.question.image}<QuestionMedia path={active.question.image} alt={active.question.imageAlt} onOpenChange={onMediaOpenChange}/>{/if}
+  <LegacyQuestionImage question={active.question} onOpenChange={onMediaOpenChange}/>
   <AnswerReveal answer={active.question.answer}/>
-  {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{powerExplanation}</div>{/if}
+  {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{POWER_SCORING_HINTS[game.activePower]}</div>{/if}
   <h2>من أجاب بشكل صحيح؟</h2>
   <OutcomeChoices options={teamOutcomeOptions(game.teams)} selected={selectedOutcome} onSelect={onSelectOutcome}/>
-  <div class="confirm-score-action"><ActionButton label="تأكيد النتيجة" onclick={onConfirm} disabled={!selectedOutcome||busy}/></div>
-</section>
+  <div class="confirm-score-action"><ActionButton label="تأكيد النتيجة" onclick={onConfirm} disabled={!selectedOutcome || busy}/></div>
+</QuestionCard>
