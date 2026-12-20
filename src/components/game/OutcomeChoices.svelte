@@ -5,13 +5,14 @@
   /** `teamColor` is set only on buttons named after a team, so the host can match them to the board at a glance. */
   export interface OutcomeOption { id: Outcome; text: string; teamColor?: string; }
 
-  /** Regular questions: either team may answer, or no one. */
-  export function teamOutcomeOptions(teams: Record<TeamId, Team>): OutcomeOption[] {
-    return [
+  /** Regular questions: either team may answer, or no one. `allowed` narrows it, e.g. to the locked team under Lock out. */
+  export function teamOutcomeOptions(teams: Record<TeamId, Team>, allowed?: readonly Outcome[]): OutcomeOption[] {
+    const options: OutcomeOption[] = [
       { id: 'A', text: teams.A.name, teamColor: teams.A.color },
       { id: 'B', text: teams.B.name, teamColor: teams.B.color },
       { id: 'neither', text: 'لا أحد' }
     ];
+    return allowed ? options.filter(option => allowed.includes(option.id)) : options;
   }
 
   /** Shootout attempts: only the attempting team can be credited. */

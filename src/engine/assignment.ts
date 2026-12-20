@@ -37,7 +37,7 @@ export function validateQuestions(categories: Category[], questions: Question[],
 }
 
 /** Fisher-Yates: unlike sort(() => random() - .5), each ordering is unbiased for a uniform RNG. */
-function shuffle<T>(items: readonly T[], random: () => number): T[] {
+export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index--) {
     const roll = random();

@@ -3,7 +3,8 @@ import type { TimerState } from '../engine/timer';
 export type TeamId = 'A' | 'B';
 export type Outcome = TeamId | 'neither';
 export type Tier = 200 | 400 | 600;
-export type Power = 'risk' | 'gift' | 'steal';
+/** Persisted in saves and backups: never rename an id. */
+export type Power = 'risk' | 'gift' | 'steal' | 'lockout' | 'two-answers';
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
 
 /**
@@ -38,7 +39,8 @@ export interface Category {
   questionFile?: string;
   isPlayable?: boolean;
 }
-export interface Team { id: TeamId; name: string; color: string; score: number; used: Power[]; }
+/** `powers` is the set drafted before the match; saves made before drafting existed have none (see `teamPowers`). */
+export interface Team { id: TeamId; name: string; color: string; score: number; used: Power[]; powers?: Power[]; }
 export interface Tile { question: Question; owner: TeamId; completed: boolean; outcome?: Outcome; }
 export interface ScoreRecord {
   questionId: string;

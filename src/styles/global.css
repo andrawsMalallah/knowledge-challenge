@@ -1251,6 +1251,11 @@ footer {
   font-size: .9rem;
 }
 
+/* A side stripe in the picking team's color keeps every name readable, including on yellow teams. */
+.selected-categories button.team-picked {
+  border-inline-start: 5px solid var(--team-color);
+}
+
 .catalog-breadcrumb {
   font-size: .75rem;
   color: var(--color-text-soft);
@@ -1432,5 +1437,262 @@ main {
     animation: none!important;
     transition: none!important;
     scroll-behavior: auto!important;
+  }
+}
+
+/* ==========================================================================
+   Setup draft: turn banner and power draft
+   ========================================================================== */
+
+/* Read by screen readers, hidden on screen (power owners are shown as colored dots). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Sticky so the host can scroll the long category list without losing whose turn it is. */
+.draft-banner {
+  --team-color: var(--color-accent);
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 22px 0 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--team-color);
+  background: color-mix(in srgb, var(--team-color) 16%, var(--color-card));
+  box-shadow: 0 10px 24px #0007;
+}
+
+.draft-steps {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .85rem;
+  color: var(--color-text-soft);
+}
+
+.draft-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.draft-step-number {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+  font-size: .75rem;
+  font-weight: 800;
+}
+
+.draft-step-current {
+  color: var(--color-text-bright);
+  font-weight: 700;
+}
+
+.draft-step-current .draft-step-number {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-page);
+}
+
+.draft-step-complete .draft-step-number {
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
+.draft-banner-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text-bright);
+}
+
+.draft-team-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--team-color);
+  color: #fff;
+  font-weight: 800;
+}
+
+.draft-team-chip.light-team {
+  color: var(--color-page);
+}
+
+.draft-banner-progress {
+  color: var(--color-text-soft);
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
+.draft-banner-done {
+  border-color: #4ade80;
+  background: color-mix(in srgb, #4ade80 10%, var(--color-card));
+}
+
+.power-draft {
+  margin-top: 28px;
+}
+
+.power-draft-heading h2 {
+  margin-bottom: 4px;
+}
+
+.power-draft-heading .muted {
+  margin-top: 0;
+}
+
+.power-draft-locked {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-soft);
+}
+
+.power-trays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.power-tray {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid #3a3a42;
+  border-top: 4px solid var(--team-color);
+  transition: box-shadow .2s;
+}
+
+/* The tray of the team on turn glows in its own color, echoing the banner. */
+.power-tray-active {
+  box-shadow: 0 0 0 2px var(--team-color);
+}
+
+.power-tray-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.power-tray-header strong {
+  overflow-wrap: anywhere;
+}
+
+.power-tray-count {
+  color: var(--color-text-soft);
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
+.power-tray-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.power-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--team-color);
+  color: #fff;
+  font-size: .9rem;
+}
+
+.power-chip.light-team {
+  color: var(--color-page);
+}
+
+.power-slot-empty {
+  min-width: 70px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px dashed var(--color-border-strong);
+}
+
+.power-cards {
+  --turn-color: var(--color-accent);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.power-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  text-align: start;
+  background: var(--color-surface);
+  color: var(--color-text-bright);
+  border: 1px solid #3a3a42;
+  border-radius: 14px;
+  transition: border-color .15s, transform .15s;
+}
+
+.power-card:not(:disabled):hover {
+  border-color: var(--turn-color);
+  transform: translateY(-2px);
+}
+
+.power-card-title {
+  color: var(--color-accent);
+  font-size: 1.05rem;
+}
+
+.power-card-rule {
+  color: var(--color-text-soft);
+  font-size: .85rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.power-card-owners {
+  display: flex;
+  gap: 6px;
+  min-height: 14px;
+}
+
+.power-owner-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--team-color);
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px #fff6;
+}
+
+@media (max-width:600px) {
+  .power-trays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-banner-message {
+    font-size: 1rem;
   }
 }

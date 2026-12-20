@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Session, TieBreakerState } from '../src/types/game.ts';
-import { canCorrectTieFromReady, canCorrectTieFromResult, categoryName, firstResponder } from '../src/engine/sessionQueries.ts';
+import {
+  allowsReboundPhase, canCorrectTieFromReady, canCorrectTieFromResult, categoryName, firstResponder
+} from '../src/engine/sessionQueries.ts';
 
 function tie(overrides: Partial<TieBreakerState>): TieBreakerState {
   return { format: 'shootout', questions: [], confirmed: ['A'], first: 'A', status: 'ready', earlyDraw: false, ...overrides };
@@ -41,4 +43,14 @@ test('firstResponder is the tile owner unless Steal is active', () => {
   assert.equal(firstResponder({ ...game, activePower: 'risk', activePowerTeam: 'A' }, 'A'), 'A');
   assert.equal(firstResponder({ ...game, activePower: 'steal', activePowerTeam: 'B' }, 'A'), 'B');
   assert.equal(firstResponder({ ...game, activePower: 'steal', activePowerTeam: undefined }, 'A'), 'A');
+});
+
+test('the 15-second rebound runs except under Lock out and in shootout attempts', () => {
+  const game = (overrides: Partial<Session>) => ({ activePower: undefined, tie: undefined, ...overrides }) as Session;
+  assert.equal(allowsReboundPhase(game({}), 'question'), true);
+  assert.equal(allowsReboundPhase(game({ activePower: 'steal', activePowerTeam: 'B' }), 'question'), true);
+  assert.equal(allowsReboundPhase(game({ activePower: 'two-answers', activePowerTeam: 'A' }), 'question'), true);
+  assert.equal(allowsReboundPhase(game({ activePower: 'lockout', activePowerTeam: 'A' }), 'question'), false);
+  assert.equal(allowsReboundPhase(game({ tie: tie({}) }), 'tie-question'), false);
+  assert.equal(allowsReboundPhase(game({ tie: tie({ format: undefined }) }), 'tie-question'), true);
 });

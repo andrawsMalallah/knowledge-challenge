@@ -6,6 +6,7 @@
   import QuestionCard from '../game/QuestionCard.svelte';
   import QuestionTeams from '../game/QuestionTeams.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
+  import { allowedOutcomes } from '../../engine/rules';
   import type { Outcome, Power, Session, Tile } from '../../types/game';
 
   let { game, active, busy, selectedOutcome, onSelectOutcome, onMediaOpenChange, onConfirm }: {
@@ -17,7 +18,9 @@
   const POWER_SCORING_HINTS: Record<Power, string> = {
     risk: ' — مضاعفة النقاط عند النجاح، وخصم قيمة السؤال عند عدم النجاح',
     gift: ' — 200 نقطة مُنحت مسبقًا، والمكافأة تعتمد على الإجابة',
-    steal: ' — الفريق الخاطف أجاب أولًا'
+    steal: ' — الفريق الخاطف أجاب أولًا',
+    lockout: ' — السؤال مغلق: لا يحصل الفريق الآخر على نقاط',
+    'two-answers': ' — تُحتسب صحيحة إذا كانت إحدى الإجابتين صحيحة'
   };
 </script>
 
@@ -30,6 +33,6 @@
   <AnswerReveal answer={active.question.answer}/>
   {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{POWER_SCORING_HINTS[game.activePower]}</div>{/if}
   <h2>من أجاب بشكل صحيح؟</h2>
-  <OutcomeChoices options={teamOutcomeOptions(game.teams)} selected={selectedOutcome} onSelect={onSelectOutcome}/>
+  <OutcomeChoices options={teamOutcomeOptions(game.teams, allowedOutcomes(game.activePower, game.activePowerTeam))} selected={selectedOutcome} onSelect={onSelectOutcome}/>
   <div class="confirm-score-action"><ActionButton label="تأكيد النتيجة" onclick={onConfirm} disabled={!selectedOutcome || busy}/></div>
 </QuestionCard>

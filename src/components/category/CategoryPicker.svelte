@@ -3,8 +3,9 @@
   import { searchCatalog } from '../../services/categoryCatalog';
   import CategoryBranch from './CategoryBranch.svelte';
   import CategoryLeaf from './CategoryLeaf.svelte';
-  let { catalog, selectedIds, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
-    catalog: CategoryCatalog; selectedIds: string[]; usedQuestionIds: string[]; tiebreakerCount: number; limit: number;
+  let { catalog, selectedIds, categoryColors = {}, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
+    catalog: CategoryCatalog; selectedIds: string[]; categoryColors?: Record<string, string>; usedQuestionIds: string[];
+    tiebreakerCount: number; limit: number;
     onToggle: (id: string) => void;
   } = $props();
 
@@ -49,7 +50,8 @@
   <p class="muted">وسّع الأقسام لاستكشاف التصنيفات، أو ابحث عن تصنيفك المفضل.</p>
   {#if selected.length}
     <div class="selected-categories" aria-label="التصنيفات المحددة">
-      {#each selected as node (node.id)}<button type="button" class="secondary" aria-label={`إزالة ${node.name}`} onclick={()=>onToggle(node.id)}><bdi dir="auto">{node.name}</bdi> ×</button>{/each}
+      {#each selected as node (node.id)}<button type="button" class="secondary" class:team-picked={!!categoryColors[node.id]}
+        style:--team-color={categoryColors[node.id]} aria-label={`إزالة ${node.name}`} onclick={()=>onToggle(node.id)}><bdi dir="auto">{node.name}</bdi> ×</button>{/each}
     </div>
   {/if}
   {#if search.trim()}

@@ -1,5 +1,8 @@
 /** Small non-authoritative UI preferences. Game progress remains in IndexedDB. */
-import { DEFAULT_TEAM_NAMES } from '../config/gameConfig';
+import { DEFAULT_TEAM_NAMES, POWERS_PER_TEAM } from '../config/gameConfig';
+import { ALL_POWERS } from '../engine/lifelines';
+import type { PowerPicks } from '../engine/setupDraft';
+import type { Power } from '../types/game';
 
 export interface SetupPreferences {
   teamAName: string;
@@ -10,10 +13,22 @@ export interface SetupPreferences {
   tieLimit: number;
   categoryCount: 4 | 6 | 8;
   categoryIds: string[];
+  /** The power draft in progress; missing in preferences saved before the draft existed. */
+  powerPicks?: PowerPicks;
 }
 const STORAGE_KEY = 'arabic-trivia:setup:v1';
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const CATEGORY_ID = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)?$/;
+
+/** A damaged draft only drops the draft, never the team names and categories saved beside it. */
+function readPowerPicks(value: unknown): PowerPicks | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
+  const picks = value as Record<string, unknown>;
+  const isValidList = (list: unknown): list is Power[] => Array.isArray(list) && list.length <= POWERS_PER_TEAM &&
+    list.every(power => ALL_POWERS.includes(power as Power)) && new Set(list).size === list.length;
+  if (!isValidList(picks.A) || !isValidList(picks.B)) return;
+  return { A: picks.A, B: picks.B };
+}
 
 export function loadSetupPreferences(): SetupPreferences | undefined {
   try {
@@ -34,6 +49,7 @@ export function loadSetupPreferences(): SetupPreferences | undefined {
     // Select supported fields so retired preferences are dropped on the next save.
     return { teamAColor:stored.teamAColor, teamBColor:stored.teamBColor, timerEnabled:stored.timerEnabled,
       tieLimit:stored.tieLimit, categoryCount:stored.categoryCount, categoryIds:stored.categoryIds,
+      powerPicks: readPowerPicks(stored.powerPicks),
       // Refreshes restore preferences; migrate only the former default names.
       teamAName: stored.teamAName === 'الفريق الأول' ? DEFAULT_TEAM_NAMES.A : stored.teamAName,
       teamBName: stored.teamBName === 'الفريق الثاني' ? DEFAULT_TEAM_NAMES.B : stored.teamBName } as unknown as SetupPreferences;

@@ -7,6 +7,10 @@ import {
   DEFAULT_CATEGORY_COUNT, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE
 } from '../config/gameConfig';
 import { assignBalancedAvoiding, selectRandomCategoryIds, selectTiebreakersAvoiding } from '../engine/assignment';
+import {
+  emptyCategoryPicks, emptyPicks, isDraftComplete, nextBlockPicker, nextPowerPicker, pickPower, randomPowerPicks,
+  removePick, splitIntoBlocks, toggleCategoryPick, type CategoryPicks, type PowerPicks
+} from '../engine/setupDraft';
 import { opposite } from '../engine/rules';
 import { createTieState } from '../engine/tiebreaker';
 import { playableCategories } from '../services/categoryCatalog';
@@ -17,11 +21,13 @@ import { loadSetupPreferences, saveSetupPreferences } from '../services/settings
 import { deleteSavedGames, readQuestionHistory, savePreparationWithQuestionHistory } from '../services/storage';
 import { hasGameControl } from '../services/tabControl';
 import type { CategoryCatalog } from '../types/catalog';
-import type { Category, Session, TeamId } from '../types/game';
+import type { Category, Power, Session, TeamId } from '../types/game';
 import type { AppState } from './appState.svelte';
 import { errorMessage, type PreparationController } from './preparationController.svelte';
 
 export type CategoryCount = 4 | 6 | 8;
+/** Setup runs in two steps: categories first, then the power draft. */
+export type DraftStep = 'categories' | 'powers' | 'done';
 
 export class SetupController {
   readonly palette = TEAM_PALETTE;
@@ -32,15 +38,27 @@ export class SetupController {
   timerEnabled = $state(true);
   tieLimit = $state(DEFAULT_TIE_LIMIT);
   categoryCount = $state<CategoryCount>(DEFAULT_CATEGORY_COUNT);
-  selectedCategoryIds = $state<string[]>([]);
+  /** Who picked which category: only the turn order needs it, the match plays every chosen category. */
+  categoryPicks = $state<CategoryPicks>(emptyCategoryPicks());
+  readonly selectedCategoryIds = $derived([...this.categoryPicks.A, ...this.categoryPicks.B]);
+  /** Each team picks half of the categories (4, 6 and 8 all split evenly). */
+  readonly categoriesPerTeam = $derived(this.categoryCount / 2);
 
   categories = $state.raw<Category[]>([]);
   catalog = $state.raw<CategoryCatalog>();
   categoriesLoading = $state(false);
   tiebreakerCount = $state(0);
-  /** Team that starts the match; teams take turns choosing categories from it. */
+  /** Team that starts the match; it also picks its whole block of categories first. */
   draftStarter = $state<TeamId>('A');
-  readonly draftTurn = $derived(this.selectedCategoryIds.length % 2 === 0 ? this.draftStarter : opposite(this.draftStarter));
+  readonly draftTurn = $derived(nextBlockPicker(
+    { A: this.categoryPicks.A.length, B: this.categoryPicks.B.length }, this.draftStarter, this.categoriesPerTeam));
+
+  powerPicks = $state<PowerPicks>(emptyPicks());
+  /** The match starter already gets the first category and the first board turn, so the other team opens the power draft. */
+  readonly powerStarter = $derived(opposite(this.draftStarter));
+  readonly categoriesComplete = $derived(this.selectedCategoryIds.length === this.categoryCount);
+  readonly powerTurn = $derived(nextPowerPicker(this.powerPicks, this.powerStarter));
+  readonly draftStep = $derived<DraftStep>(!this.categoriesComplete ? 'categories' : this.powerTurn ? 'powers' : 'done');
 
   constructor(private readonly app: AppState, private readonly preparation: PreparationController) {
     this.restorePreferences();
@@ -48,7 +66,7 @@ export class SetupController {
       saveSetupPreferences({
         teamAName: this.teamAName, teamBName: this.teamBName, teamAColor: this.teamAColor,
         teamBColor: this.teamBColor, timerEnabled: this.timerEnabled, tieLimit: Number(this.tieLimit),
-        categoryCount: this.categoryCount, categoryIds: this.selectedCategoryIds
+        categoryCount: this.categoryCount, categoryIds: this.selectedCategoryIds, powerPicks: this.powerPicks
       });
     });
   }
@@ -67,7 +85,8 @@ export class SetupController {
     this.timerEnabled = restored.timerEnabled;
     this.tieLimit = restored.tieLimit;
     this.categoryCount = restored.categoryCount;
-    this.selectedCategoryIds = restored.categoryIds;
+    this.categoryPicks = splitIntoBlocks(restored.categoryIds, this.draftStarter, restored.categoryCount / 2);
+    this.powerPicks = restored.powerPicks ?? emptyPicks();
   }
 
   /** Blocked while saving, confirming or without tab control, like every other action. */
@@ -92,7 +111,8 @@ export class SetupController {
       this.timerEnabled = true;
       this.tieLimit = DEFAULT_TIE_LIMIT;
       this.categoryCount = DEFAULT_CATEGORY_COUNT;
-      this.selectedCategoryIds = [];
+      this.categoryPicks = emptyCategoryPicks();
+      this.powerPicks = emptyPicks();
       this.draftStarter = Math.random() < 0.5 ? 'A' : 'B';
       app.screen = 'setup';
       await this.refreshCategories();
@@ -113,9 +133,8 @@ export class SetupController {
       app.setUsedQuestions(history.used);
       this.categories = playableCategories(loadedCatalog);
       // Drop saved selections that are no longer playable.
-      this.selectedCategoryIds = this.selectedCategoryIds
-        .filter(id => this.categories.some(category => category.id === id))
-        .slice(0, this.categoryCount);
+      const isPlayable = (id: string) => this.categories.some(category => category.id === id);
+      this.categoryPicks = { A: this.categoryPicks.A.filter(isPlayable), B: this.categoryPicks.B.filter(isPlayable) };
     } catch (cause) {
       app.error = cause instanceof Error ? cause.message : 'تعذر تحميل التصنيفات';
     } finally {
@@ -125,23 +144,21 @@ export class SetupController {
 
   toggleCategory(id: string): void {
     if (!this.categories.some(category => category.id === id)) return;
-    if (this.selectedCategoryIds.includes(id)) {
-      this.selectedCategoryIds = this.selectedCategoryIds.filter(categoryId => categoryId !== id);
-    } else if (this.selectedCategoryIds.length < this.categoryCount) {
-      this.selectedCategoryIds = [...this.selectedCategoryIds, id];
-    }
+    this.categoryPicks = toggleCategoryPick(this.categoryPicks, this.draftStarter, this.categoriesPerTeam, id);
   }
 
   setCategoryCount(count: CategoryCount): void {
     this.categoryCount = count;
-    this.selectedCategoryIds = this.selectedCategoryIds.slice(0, count);
+    // A smaller count trims each team's own block, so neither team loses picks to the other.
+    this.categoryPicks = { A: this.categoryPicks.A.slice(0, count / 2), B: this.categoryPicks.B.slice(0, count / 2) };
   }
 
   randomizeCategories(): void {
     const app = this.app;
     if (this.actionBlocked || this.categoriesLoading) return;
     try {
-      this.selectedCategoryIds = selectRandomCategoryIds(this.categories, this.categoryCount);
+      this.categoryPicks = splitIntoBlocks(selectRandomCategoryIds(this.categories, this.categoryCount), this.draftStarter, this.categoriesPerTeam);
+      this.powerPicks = randomPowerPicks();
       app.error = '';
     } catch (selectionError) {
       app.error = selectionError instanceof Error ? selectionError.message : 'تعذر اختيار التصنيفات عشوائيًا.';
@@ -150,7 +167,19 @@ export class SetupController {
 
   clearSelectedCategories(): void {
     if (this.actionBlocked || this.categoriesLoading) return;
-    this.selectedCategoryIds = [];
+    this.categoryPicks = emptyCategoryPicks();
+    this.powerPicks = emptyPicks();
+  }
+
+  /** Powers are drafted only after the categories, so the two steps never interleave. */
+  pickPower(power: Power): void {
+    if (this.actionBlocked || !this.categoriesComplete) return;
+    this.powerPicks = pickPower(this.powerPicks, this.powerStarter, power);
+  }
+
+  removePowerPick(team: TeamId, power: Power): void {
+    if (this.actionBlocked) return;
+    this.powerPicks = removePick(this.powerPicks, team, power);
   }
 
   /** Freeze questions for the chosen categories, save them as a preparation, then prepare. */
@@ -162,6 +191,10 @@ export class SetupController {
     }
     if (this.selectedCategoryIds.length !== this.categoryCount) {
       app.error = `اختر ${formatNumber(this.categoryCount)} تصنيفات قبل بدء اللعبة`;
+      return;
+    }
+    if (!isDraftComplete(this.powerPicks)) {
+      app.error = 'اختر 3 قوى لكل فريق قبل بدء اللعبة';
       return;
     }
     if (this.teamAColor === this.teamBColor) {
@@ -186,8 +219,8 @@ export class SetupController {
       const next: Session = {
         version: 1,
         teams: {
-          A: { id: 'A', name: this.teamAName.trim() || DEFAULT_TEAM_NAMES.A, color: this.teamAColor, score: 0, used: [] },
-          B: { id: 'B', name: this.teamBName.trim() || DEFAULT_TEAM_NAMES.B, color: this.teamBColor, score: 0, used: [] }
+          A: { id: 'A', name: this.teamAName.trim() || DEFAULT_TEAM_NAMES.A, color: this.teamAColor, score: 0, used: [], powers: [...this.powerPicks.A] },
+          B: { id: 'B', name: this.teamBName.trim() || DEFAULT_TEAM_NAMES.B, color: this.teamBColor, score: 0, used: [], powers: [...this.powerPicks.B] }
         },
         categories: chosen,
         tiles: normalSelection.tiles,

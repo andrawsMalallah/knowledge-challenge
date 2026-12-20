@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { opposite, scoreDelta } from '../src/engine/rules.ts';
-import type { Difficulty, Outcome, Session, TeamId, Tier } from '../src/types/game.ts';
+import { allowedOutcomes, opposite, scoreDelta } from '../src/engine/rules.ts';
+import { available, teamPowers, togglePower } from '../src/engine/lifelines.ts';
+import type { Difficulty, Outcome, Power, Session, TeamId, Tier } from '../src/types/game.ts';
 import { confirmScoring, beginCorrection, setCorrectionOutcome, confirmCorrection } from '../src/engine/correction.ts';
 
 function scoringSession(owner: TeamId, points: Tier): Session {
@@ -73,4 +74,61 @@ test('normal scoring, Risk and Gift keep their existing rewards and penalties', 
     const giftLoss = {A:0,B:0}; giftLoss[opponent] = 800;
     assert.deepEqual(scoreDelta(600,owner,opponent,'gift',owner),giftLoss);
   }
+});
+
+// ---- Five powers: drafted sets, Lock out and Two answers --------------------------
+
+function boardWithPowers(powersA: Power[] | undefined, powersB: Power[] | undefined): Session {
+  const base = scoringSession('A', 600);
+  return { ...base, phase: 'board', activeId: undefined, activePower: undefined, activePowerTeam: undefined,
+    teams: { A: { ...base.teams.A, used: [], powers: powersA }, B: { ...base.teams.B, used: [], powers: powersB } } };
+}
+
+test('Lock out pays only the locked team', () => {
+  assert.deepEqual(scoreDelta(400, 'A', 'A', 'lockout', 'A'), { A: 400, B: 0 });
+  assert.deepEqual(scoreDelta(400, 'A', 'neither', 'lockout', 'A'), { A: 0, B: 0 });
+});
+
+test('Lock out rejects the other team as an outcome when scoring and correcting', () => {
+  const locked: Session = { ...scoringSession('A', 400), activePower: 'lockout', activePowerTeam: 'A' };
+  assert.throws(() => confirmScoring(locked, 'B'));
+  const scored = confirmScoring(locked, 'neither');
+  assert.equal(scored.lastRecord?.power, 'lockout');
+  assert.throws(() => setCorrectionOutcome(beginCorrection(scored), 'B'));
+  assert.equal(setCorrectionOutcome(beginCorrection(scored), 'A').correction?.selected, 'A');
+});
+
+test('allowedOutcomes limits Lock out to the locked team or no one', () => {
+  assert.deepEqual(allowedOutcomes('lockout', 'B'), ['B', 'neither']);
+  assert.deepEqual(allowedOutcomes('risk', 'A'), ['A', 'B', 'neither']);
+  assert.deepEqual(allowedOutcomes(undefined, undefined), ['A', 'B', 'neither']);
+});
+
+test('Two answers scores like a normal question', () => {
+  for (const outcome of ['A', 'B', 'neither'] as Outcome[]) {
+    assert.deepEqual(scoreDelta(600, 'A', outcome, 'two-answers', 'A'), scoreDelta(600, 'A', outcome));
+  }
+});
+
+test('A team cannot use a power it did not draft', () => {
+  const game = boardWithPowers(['risk', 'steal', 'two-answers'], undefined);
+  assert.equal(available(game, 'gift', 'A'), false);
+  assert.throws(() => togglePower(game, 'gift', 'A'));
+  assert.equal(available(game, 'two-answers', 'A'), true);
+  assert.equal(available(game, 'lockout', 'A'), false);
+});
+
+test('Teams without a draft keep the original three powers', () => {
+  const game = boardWithPowers(undefined, undefined);
+  assert.deepEqual(teamPowers(game.teams.A), ['risk', 'gift', 'steal']);
+  assert.equal(available(game, 'risk', 'A'), true);
+  assert.equal(available(game, 'lockout', 'A'), false);
+});
+
+test('Steal needs the stealing team to have drafted it', () => {
+  const withoutSteal = boardWithPowers(undefined, ['risk', 'gift', 'lockout']);
+  const selected: Session = { ...withoutSteal, phase: 'prequestion', activeId: withoutSteal.tiles[0].question.id };
+  assert.equal(available(selected, 'steal', 'B'), false);
+  const withSteal: Session = { ...selected, teams: { ...selected.teams, B: { ...selected.teams.B, powers: ['steal', 'gift', 'lockout'] } } };
+  assert.equal(available(withSteal, 'steal', 'B'), true);
 });

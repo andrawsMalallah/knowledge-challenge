@@ -17,6 +17,8 @@ export const DEFAULT_TEAM_NAMES: Readonly<Record<TeamId, string>> = { A: 'فري
 export const DEFAULT_TEAM_COLORS: Readonly<Record<TeamId, string>> = { A: TEAM_PALETTE[0], B: TEAM_PALETTE[1] };
 export const DEFAULT_TIE_LIMIT = 5;
 export const DEFAULT_CATEGORY_COUNT = 6;
+/** Each team drafts this many of the available powers before the match. */
+export const POWERS_PER_TEAM = 3;
 
 /** Gift: the opponent receives this up front; it is refunded if the Gift is canceled before opening. */
 export const GIFT_PROVISIONAL_POINTS = 200;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { LIGHT_TEAM_COLOR, TEAM_IDS } from '../../config/gameConfig';
   import ActionButton from '../ui/ActionButton.svelte';
-  import { available, POWER_LABELS } from '../../engine/lifelines';
+  import { ALL_POWERS, available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
   import { tiers } from '../../engine/rules';
   import { formatNumber } from '../../services/formatting';
   import type { Category, Power, Session, TeamId, Tier } from '../../types/game';
@@ -12,8 +12,8 @@
   } = $props();
 
   const turnTeam = $derived(game.teams[game.turn]);
-  /** Only Risk and Gift are chosen from the board; Steal is chosen after a tile is selected. */
-  const boardPowers: Power[] = ['risk', 'gift'];
+  /** The turn team's drafted powers, minus Steal, which is chosen after a tile is selected. Kept in draft-card order. */
+  const boardPowers = $derived(ALL_POWERS.filter(power => power !== 'steal' && teamPowers(turnTeam).includes(power)));
 
   function tileFor(category: Category, points: Tier, owner: TeamId) {
     return game.tiles.find(candidate => candidate.question.categoryId === category.id

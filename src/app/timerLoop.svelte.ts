@@ -4,6 +4,7 @@
  * so recovery never spends background wall-clock time.
  */
 import { TIMER_CHECKPOINT_INTERVAL_MS, TIMER_TICK_INTERVAL_MS } from '../config/gameConfig';
+import { allowsReboundPhase } from '../engine/sessionQueries';
 import { tickTimer } from '../engine/timer';
 import { pauseQuestionTimer, withTimerCheckpoint } from '../engine/timerSession';
 import { saveSession } from '../services/storage';
@@ -29,9 +30,7 @@ export function runTimerLoop(app: AppState): void {
       const elapsed = Math.max(0, now - app.lastTick);
       app.lastTick = now;
       const snapshot = app.game;
-      // Shootout attempts have no 15-second chance for the other team.
-      const allowStealPhase = !(app.screen === 'tie-question' && snapshot.tie?.format === 'shootout');
-      const nextTimer = tickTimer(snapshot.timer!, elapsed, allowStealPhase);
+      const nextTimer = tickTimer(snapshot.timer!, elapsed, allowsReboundPhase(snapshot, app.screen));
       if (nextTimer === snapshot.timer) return;
       const updated = withTimerCheckpoint(snapshot, nextTimer);
       app.game = updated;

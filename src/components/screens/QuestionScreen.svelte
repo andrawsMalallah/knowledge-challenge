@@ -23,6 +23,11 @@
   <h1>{active.question.question}</h1>
   <LegacyQuestionImage question={active.question} onOpenChange={onMediaOpenChange}/>
   {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]} · {game.teams[game.activePowerTeam!].name}</div>{/if}
+  {#if game.activePower === 'two-answers'}
+    <p class="muted">يحق لـ«{game.teams[game.activePowerTeam!].name}» تقديم إجابتين، وتُحتسب صحيحة إذا كانت إحداهما صحيحة.</p>
+  {:else if game.activePower === 'lockout'}
+    <p class="muted">السؤال مغلق: لا فرصة للفريق الآخر في هذا السؤال.</p>
+  {/if}
   {#if game.timerEnabled && game.timer}
     <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}
       primaryLabel={game.activePower === 'steal' ? 'وقت الفريق الخاطف' : 'وقت الإجابة الأساسي'}/>

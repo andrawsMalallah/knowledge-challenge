@@ -1,6 +1,6 @@
-import type { Outcome, ScoreRecord, Session, SessionSnapshot, TeamId } from '../types/game';
+import type { Outcome, Power, ScoreRecord, Session, SessionSnapshot, TeamId } from '../types/game';
 import { additionalDelta } from './lifelines';
-import { opposite } from './rules';
+import { allowedOutcomes, opposite } from './rules';
 import { createTieState } from './tiebreaker';
 import { pauseQuestionTimer } from './timerSession';
 
@@ -14,10 +14,16 @@ function snapshot(game: Session): SessionSnapshot {
     tie: game.tie ? structuredClone(game.tie) : undefined };
 }
 
+/** The screens only offer allowed results; this keeps a stale click or edited save from paying a locked-out team. */
+function assertAllowedOutcome(outcome: Outcome, power: Power | undefined, powerTeam: TeamId | undefined): void {
+  if (!allowedOutcomes(power, powerTeam).includes(outcome)) throw new Error('هذه النتيجة غير ممكنة مع إغلاق السؤال');
+}
+
 export function confirmScoring(game: Session, outcome: Outcome): Session {
   if (game.phase !== 'scoring' || !game.activeId) throw new Error('لا يوجد سؤال للتقييم');
   const tile = game.tiles.find(candidate => candidate.question.id === game.activeId);
   if (!tile || tile.completed) throw new Error('السؤال مكتمل');
+  assertAllowedOutcome(outcome, game.activePower, game.activePowerTeam);
   const delta = additionalDelta(game, tile.question.points, outcome);
   const before: Record<TeamId, number> = { A: game.teams.A.score, B: game.teams.B.score };
   const after: Record<TeamId, number> = { A: before.A + delta.A, B: before.B + delta.B };
@@ -63,6 +69,7 @@ export function cancelCorrection(game: Session): Session {
 
 export function setCorrectionOutcome(game: Session, selected: Outcome): Session {
   if (game.phase !== 'correction' || !game.correction) throw new Error('لا يوجد تصحيح');
+  assertAllowedOutcome(selected, game.lastRecord?.power, game.lastRecord?.powerTeam);
   return { ...game, correction: { ...game.correction, selected } };
 }
 

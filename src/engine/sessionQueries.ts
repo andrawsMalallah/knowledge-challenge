@@ -19,3 +19,11 @@ export function canCorrectTieFromReady(tie: TieBreakerState): boolean {
 export function canCorrectTieFromResult(tie: TieBreakerState | undefined): boolean {
   return !!tie && !!tie.confirmed.length && tie.correctionEligible !== false && !tie.earlyDraw;
 }
+
+/** Whether the other team gets its 15-second chance after the main time runs out. */
+export function allowsReboundPhase(game: Session, screen: string): boolean {
+  // Shootout attempts belong to one team only.
+  if (screen === 'tie-question') return game.tie?.format !== 'shootout';
+  // Lock out means the other team never gets a chance at this question.
+  return game.activePower !== 'lockout';
+}

@@ -41,12 +41,14 @@
 {:else if app.screen === 'setup'}
   <SetupScreen bind:teamAName={setup.teamAName} bind:teamBName={setup.teamBName} bind:teamAColor={setup.teamAColor}
     bind:teamBColor={setup.teamBColor} bind:tieLimit={setup.tieLimit} bind:timerEnabled={setup.timerEnabled}
-    palette={setup.palette} draftTurn={setup.draftTurn} categoryCount={setup.categoryCount}
+    palette={setup.palette} draftTurn={setup.draftTurn} draftStep={setup.draftStep} powerTurn={setup.powerTurn}
+    powerPicks={setup.powerPicks} categoryPicks={setup.categoryPicks} categoryCount={setup.categoryCount}
     selectedCategoryIds={setup.selectedCategoryIds} playableCategoryCount={setup.categories.length}
     categoriesLoading={setup.categoriesLoading} catalog={setup.catalog} usedQuestionIds={app.usedQuestionIds}
     tiebreakerCount={setup.tiebreakerCount} busy={app.busy}
     onSetCategoryCount={count => setup.setCategoryCount(count)} onRandomize={() => setup.randomizeCategories()}
     onClearSelection={() => setup.clearSelectedCategories()} onToggleCategory={id => setup.toggleCategory(id)}
+    onPickPower={power => setup.pickPower(power)} onRemovePowerPick={(team, power) => setup.removePowerPick(team, power)}
     onStart={() => setup.createGame()} {onHome}/>
 {:else if app.screen === 'board' && game}
   <BoardScreen {game} busy={app.busy} onResumeQuestion={() => actions.resumePendingQuestion()}

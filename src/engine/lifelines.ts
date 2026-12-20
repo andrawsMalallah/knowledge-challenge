@@ -1,13 +1,34 @@
-import type { Power, Session, TeamId, Tier } from '../types/game';
+import type { Power, Session, Team, TeamId, Tier } from '../types/game';
 import { eligibility, opposite, scoreDelta } from './rules';
 import { GIFT_PROVISIONAL_POINTS } from '../config/gameConfig';
 
+/** Every power, in the order the setup draft and the board show them. */
+export const ALL_POWERS: readonly Power[] = ['risk', 'gift', 'steal', 'lockout', 'two-answers'];
+/** What a team has in a save made before the draft existed: the original three. */
+export const LEGACY_POWERS: readonly Power[] = ['risk', 'gift', 'steal'];
+
 export const POWER_LABELS: Record<Power, string> = {
-  risk: 'مخاطرة النقاط', gift: 'الهدية المسمومة', steal: 'خطف السؤال'
+  risk: 'مخاطرة النقاط', gift: 'الهدية المسمومة', steal: 'خطف السؤال',
+  lockout: 'إغلاق السؤال', 'two-answers': 'إجابتان'
 };
+
+/** One-line rules shown on the setup draft cards. */
+export const POWER_DESCRIPTIONS: Record<Power, string> = {
+  risk: 'ضاعف نقاط السؤال عند الإجابة الصحيحة، واخسر قيمته عند الخطأ.',
+  gift: 'على سؤال 600: يحصل الخصم على 200 فورًا، وتربح 1200 إن أجبت صحيحًا.',
+  steal: 'في دور الخصم: أجب أولًا عن السؤال الذي اختاره.',
+  lockout: 'لا فرصة للفريق الآخر: فريقك وحده يمكنه الفوز بنقاط السؤال.',
+  'two-answers': 'قدّم إجابتين، وتُحتسب صحيحة إذا كانت إحداهما صحيحة.'
+};
+
+export function teamPowers(team: Team): readonly Power[] {
+  return team.powers ?? LEGACY_POWERS;
+}
 
 export function available(game: Session, power: Power, actor: TeamId): boolean {
   if (game.phase !== 'board' && game.phase !== 'prequestion') return false;
+  // The draft is the rule, not just what the UI shows: an undrafted power is never usable.
+  if (!teamPowers(game.teams[actor]).includes(power)) return false;
   if (game.teams[actor].used.includes(power)) return false;
   const selected = !!game.activeId;
   const hasOwn600 = game.tiles.some(tile => tile.owner === actor && tile.question.points === 600 && !tile.completed);

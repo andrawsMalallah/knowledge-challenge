@@ -28,7 +28,7 @@ The game runs in the browser and can be installed like an app. It needs no accou
 | Categories per match | 4, 6 or 8, chosen before the match |
 | Questions per category | 6: one 200, one 400 and one 600 point question for each team |
 | Answer time | 60 seconds for the answering team, then 15 seconds for the other team (can be turned off) |
-| Special powers | Risk, Gift and Steal, each usable once per team per match |
+| Special powers | 5 to choose from; each team drafts 3 before the match and can use each of them once |
 | Tie at the end | A penalty-style shootout of 1–5 questions per team |
 
 ## Starting a match
@@ -36,9 +36,10 @@ The game runs in the browser and can be installed like an app. It needs no accou
 1. On the Home screen, press **New Game** (لعبة جديدة).
 2. Enter the two team names and pick a different colour for each team.
 3. Choose the tiebreaker length (1–5 attempts per team) and whether to use the answer timer.
-4. Choose how many categories to play: **4, 6 or 8**. Open a main category to see its subcategories, or search by name. Each subcategory shows how many unused questions it has left. The screen shows which team's turn it is to pick, so the teams can take turns choosing.
-5. **Random selection** (اختيار عشوائي) fills all the slots with random subcategories; press it again to reshuffle. **Deselect all** (إلغاء تحديد الكل) clears your picks.
-6. Press **Create Game** (إنشاء اللعبة). The game loads the questions and opens the board.
+4. **Step 1, categories:** choose how many categories to play: **4, 6 or 8**. Open a main category to see its subcategories, or search by name. Each subcategory shows how many unused questions it has left. Each team picks **half** of the categories: the team that starts the match picks all of its categories first, then the other team picks all of its own. A banner in the current team's colour stays at the top of the screen and shows whose turn it is and how many that team has picked. Each chosen category is marked with the colour of the team that picked it; removing one gives the turn back to that team.
+5. **Step 2, powers:** once all categories are chosen, each team picks **3 of the 5** (see [Special powers](#special-powers)). The team that does *not* start the match picks all 3 of its powers first, then the other team picks its 3. Both teams may pick the same power. Tap a power in a team's tray to give it back; the turn then returns to that team.
+6. **Random selection** (اختيار عشوائي للتصنيفات والقوى) fills both teams' categories and powers at random; press it again to reshuffle. **Deselect all** (إلغاء تحديد الكل) clears the categories and the powers.
+7. Press **Create Game** (إنشاء اللعبة). It is enabled once the categories and both teams' powers are complete. The game loads the questions and opens the board.
 
 Starting a new game replaces any saved match, so export a backup first if you want to keep it (see [Saving, backups and other devices](#saving-backups-and-other-devices)).
 
@@ -59,13 +60,17 @@ Without powers, the team that answered correctly earns the question's points; a 
 
 ## Special powers
 
-Each team can use each power **once per match**, and only one power can be active on a question. A power can be cancelled until the question is shown; showing the question uses it up.
+There are **5 powers**. Before the match each team drafts **3** of them (see [Starting a match](#starting-a-match)), and a team can only use the powers it drafted. Each team can use each of its powers **once per match**, and only one power can be active on a question. A power can be cancelled until the question is shown; showing the question uses it up.
+
+Matches saved before the draft existed keep the original three powers (Risk, Gift and Steal) for both teams.
 
 | Power | When | What happens |
 | --- | --- | --- |
 | **Risk** (مخاطرة النقاط) | On your turn, before picking a question | Answer it correctly and you earn **double** the points. Get it wrong and you **lose** the question's value; if the other team answers it, they still earn the normal points. |
 | **Gift** (الهدية المسمومة) | On your turn, on one of your **600** questions | The other team receives **200 points straight away**, whatever happens. If you then answer correctly, you earn **1,200**. If the other team answers it, they also earn the normal 600. |
 | **Steal** (خطف السؤال) | On the **other** team's turn, after they pick a question and before it is shown | You answer **first**. Get it right and you earn the question's points. If you fail and the original team answers correctly, they earn the points **plus 200** (400, 600 or 800). If neither team gets it, nobody scores. |
+| **Lock out** (إغلاق السؤال) | On your turn, before picking a question | Only your team can score this question: the other team gets **no 15-second chance** and cannot Steal it. Answer correctly and you earn the normal points; otherwise nobody scores. |
+| **Two answers** (إجابتان) | On your turn, before picking a question | Your team may give **two answers**; the host counts it as correct if either one is right. Scoring is normal, and the other team still gets its usual 15-second chance. |
 
 ## Fixing a mistake
 

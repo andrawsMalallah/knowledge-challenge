@@ -3,6 +3,7 @@
   import AnswerReveal from '../game/AnswerReveal.svelte';
   import OutcomeChoices, { teamOutcomeOptions } from '../game/OutcomeChoices.svelte';
   import QuestionCard from '../game/QuestionCard.svelte';
+  import { allowedOutcomes } from '../../engine/rules';
   import type { Outcome, Session } from '../../types/game';
 
   let { game, busy, onSelectOutcome, onFinish }: {
@@ -16,7 +17,7 @@
   <h1>تعديل نتيجة السؤال الأخير</h1>
   <p class="muted">{correctedQuestion?.question}</p>
   <AnswerReveal answer={correctedQuestion?.answer ?? ''}/>
-  <OutcomeChoices options={teamOutcomeOptions(game.teams)} selected={game.correction?.selected} onSelect={onSelectOutcome} disabled={busy}/>
+  <OutcomeChoices options={teamOutcomeOptions(game.teams, allowedOutcomes(game.lastRecord?.power, game.lastRecord?.powerTeam))} selected={game.correction?.selected} onSelect={onSelectOutcome} disabled={busy}/>
   <div class="actions">
     <ActionButton label="تأكيد التصحيح" disabled={busy || !game.correction?.selected} onclick={() => onFinish(true)}/>
     <ActionButton label="إلغاء التصحيح" secondary disabled={busy} onclick={() => onFinish(false)}/>

@@ -1,4 +1,7 @@
-import type { ScoreRecord, Session, TieBreakerState } from '../types/game';
+import type { Power, ScoreRecord, Session, TieBreakerState } from '../types/game';
+import { POWERS_PER_TEAM } from '../config/gameConfig';
+import { ALL_POWERS, teamPowers } from '../engine/lifelines';
+import { allowedOutcomes } from '../engine/rules';
 import { validOptionalExplanation } from '../engine/questionContent';
 import { validImagePath } from './imageValidation';
 import { shootoutResult } from '../engine/tiebreaker';
@@ -27,7 +30,10 @@ const isObject = (value: unknown): value is Record<string, unknown> => !!value &
 const isNonEmptyText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const isTeamId = (value: unknown): value is 'A' | 'B' => value === 'A' || value === 'B';
 const isOutcome = (value: unknown): boolean => isTeamId(value) || value === 'neither';
-const isPower = (value: unknown): boolean => value === 'risk' || value === 'gift' || value === 'steal';
+const isPower = (value: unknown): value is Power => ALL_POWERS.includes(value as Power);
+/** A drafted set is optional (older saves have none) but, when present, is exactly one full draft. */
+const isValidDraft = (value: unknown): boolean => value === undefined || (Array.isArray(value) &&
+  value.length === POWERS_PER_TEAM && value.every(isPower) && new Set(value).size === value.length);
 const isValidImage = (value: unknown): boolean => value === undefined || (typeof value === 'string' && validImagePath(value));
 
 function isValidTimer(value: unknown): boolean {
@@ -67,7 +73,8 @@ function validateHeaderAndTeams(session: Session): void {
     const team = session.teams[id];
     if (!isObject(team) || team.id !== id || !isNonEmptyText(team.name) || !/^#[0-9a-fA-F]{6}$/.test(String(team.color)) ||
         !Number.isSafeInteger(team.score) || !Array.isArray(team.used) || team.used.some(power => !isPower(power)) ||
-        new Set(team.used).size !== team.used.length) invalid(`الفريق ${id}`);
+        new Set(team.used).size !== team.used.length || !isValidDraft(team.powers) ||
+        team.used.some(power => !teamPowers(team).includes(power))) invalid(`الفريق ${id}`);
   }
   if (session.teams.A.color.toLowerCase() === session.teams.B.color.toLowerCase()) invalid('ألوان الفرق');
 }
@@ -125,7 +132,8 @@ function validateScoreRecords(session: Session, questionIds: Set<string>): void 
     if (!isObject(record) || !questionIds.has(record.questionId) || !isOutcome(record.outcome) || !isTeamId(record.turnBefore) ||
         !isObject(record.before) || !isObject(record.after) ||
         !['A', 'B'].every(id => Number.isSafeInteger(scores(record.before)[id]) && Number.isSafeInteger(scores(record.after)[id])) ||
-        typeof record.corrected !== 'boolean' || (record.power !== undefined && (!isPower(record.power) || !isTeamId(record.powerTeam)))) invalid('سجل النقاط');
+        typeof record.corrected !== 'boolean' || (record.power !== undefined && (!isPower(record.power) || !isTeamId(record.powerTeam))) ||
+        !allowedOutcomes(record.power, record.powerTeam).includes(record.outcome)) invalid('سجل النقاط');
   }
 }
 

@@ -73,3 +73,38 @@ test('rejects duplicate question IDs in the score history', () => {
   };
   assert.throws(() => validateSession({ ...session, history: [record, record] }));
 });
+
+function withTeamA(change: Record<string, unknown>): Session {
+  const session = boardSession();
+  return { ...session, teams: { ...session.teams, A: { ...session.teams.A, ...change } } } as Session;
+}
+
+test('accepts a drafted set of three powers, including the new ones', () => {
+  assert.doesNotThrow(() => validateSession(withTeamA({ powers: ['lockout', 'two-answers', 'risk'], used: ['lockout'] })));
+});
+
+test('accepts a team without a drafted set, as older saves have', () => {
+  assert.doesNotThrow(() => validateSession(withTeamA({ powers: undefined, used: ['gift'] })));
+});
+
+test('rejects a drafted set with an unknown power, a duplicate or the wrong size', () => {
+  assert.throws(() => validateSession(withTeamA({ powers: ['risk', 'gift', 'teleport'] })));
+  assert.throws(() => validateSession(withTeamA({ powers: ['risk', 'risk', 'gift'] })));
+  assert.throws(() => validateSession(withTeamA({ powers: ['risk', 'gift'] })));
+  assert.throws(() => validateSession(withTeamA({ powers: ['risk', 'gift', 'steal', 'lockout'] })));
+});
+
+test('rejects a used power the team did not draft', () => {
+  assert.throws(() => validateSession(withTeamA({ powers: ['risk', 'gift', 'steal'], used: ['lockout'] })));
+  assert.throws(() => validateSession(withTeamA({ powers: undefined, used: ['two-answers'] })));
+});
+
+test('rejects a Lock out record that pays the other team', () => {
+  const session = boardSession();
+  const record = {
+    questionId: session.tiles[0].question.id, outcome: 'B' as const, power: 'lockout' as const, powerTeam: 'A' as const,
+    before: { A: 0, B: 0 }, after: { A: 0, B: 200 }, turnBefore: 'A' as const, corrected: false
+  };
+  assert.throws(() => validateSession({ ...session, lastRecord: record }));
+  assert.doesNotThrow(() => validateSession({ ...session, lastRecord: { ...record, outcome: 'A', after: { A: 200, B: 0 } } }));
+});
