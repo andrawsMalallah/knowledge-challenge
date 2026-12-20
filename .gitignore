@@ -10,7 +10,8 @@ dist/
 docs/QUESTION_BANK_VALIDATION.json
 *.log
 
-# Recreated by Vite; root-only local artifacts and retired batch folders.
 /.generated/
 /.playwright-cli/
 /questions/
+/AGENTS.md
+/memory.md
