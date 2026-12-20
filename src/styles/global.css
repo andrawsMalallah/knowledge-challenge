@@ -955,14 +955,13 @@ footer {
   text-align: center;
 }
 
-/* The question text is a justified block (user decision): every full line runs from the right edge to the left
-   edge, and only the last line stops short, starting from the right. The card's badges, timer and buttons stay centred. */
+/* The question reads like normal text (user decision): every line starts from the right and wraps naturally, with
+   normal word spacing (justified text left gaps that were too wide). The card's badges, timer and buttons stay centred. */
 .question h1 {
   font-size: var(--text-xl);
   line-height: 1.8;
   margin: .5em 0;
-  text-align: justify;
-  text-align-last: start;
+  text-align: start;
 }
 
 .prequestion-title {
