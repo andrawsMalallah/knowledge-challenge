@@ -11,6 +11,7 @@ The game runs in the browser and can be installed like an app. It needs no accou
 - [The board and turns](#the-board-and-turns)
 - [Playing a question](#playing-a-question)
 - [Special powers](#special-powers)
+- [Freeze bonus](#freeze-bonus)
 - [Fixing a mistake](#fixing-a-mistake)
 - [Ending a match](#ending-a-match)
 - [The tiebreaker shootout](#the-tiebreaker-shootout)
@@ -29,6 +30,7 @@ The game runs in the browser and can be installed like an app. It needs no accou
 | Questions per category | 6: one 200, one 400 and one 600 point question for each team |
 | Answer time | 60 seconds for the answering team, then 15 seconds for the other team (can be turned off) |
 | Special powers | 5 to choose from; each team drafts 3 before the match and can use each of them once |
+| Freeze bonus | Answer 3 (or 4 or 5) of the other team's questions correctly to freeze one of theirs; can be turned off |
 | Tie at the end | A penalty-style shootout of 1–5 questions per team |
 
 ## Starting a match
@@ -36,7 +38,7 @@ The game runs in the browser and can be installed like an app. It needs no accou
 Setup has three pages, filled in order. A step bar at the top shows where you are: ① Settings → ② Categories → ③ Powers. Tap an earlier step to go back; going back keeps everything already picked.
 
 1. On the Home screen, press **New Game** (لعبة جديدة).
-2. **Page ①, settings (الإعدادات):** each team has its own card with its name and colour (the two teams always get different colours). Below them, choose how many categories to play (**4, 6 or 8**), whether to use the answer timer, and the tiebreaker length (1–5 attempts per team). Press **Next: choose categories** (التالي: اختيار التصنيفات).
+2. **Page ①, settings (الإعدادات):** each team has its own card with its name and colour (the two teams always get different colours). Below them, choose how many categories to play (**4, 6 or 8**), whether to use the answer timer, the tiebreaker length (1–5 attempts per team) and the [freeze bonus](#freeze-bonus) (**3, 4, 5** or **إيقاف**, off; 3 by default). Press **Next: choose categories** (التالي: اختيار التصنيفات).
 3. **Page ②, categories (التصنيفات):** open a main category to see its subcategories, or search by name. Each subcategory shows how many unused questions it has left. Each team picks **half** of the categories: the team that starts the match picks all of its categories first, then the other team picks all of its own. A banner in the current team's colour stays at the top of the screen and shows whose turn it is and how many that team has picked. Each chosen category is marked with the colour of the team that picked it; removing one gives the turn back to that team. **Random** (اختيار عشوائي) fills the categories (press again to reshuffle) and **Clear** (إلغاء الاختيار) empties them; neither touches the powers. Once every category is chosen, press **Next: choose powers** (التالي: اختيار القوى).
 4. **Page ③, powers (القوى الخاصة):** each team picks **3 of the 5** (see [Special powers](#special-powers)). The team that does *not* start the match picks all 3 of its powers first, then the other team picks its 3. Both teams may pick the same power. Tap a power in a team's tray to give it back; the turn then returns to that team. **Random** (اختيار عشوائي) and **Clear** (إلغاء الاختيار) work on the powers only.
 5. Press **Create Game** (إنشاء اللعبة). It is enabled once both teams have their 3 powers. The game loads the questions and opens the board.
@@ -73,6 +75,18 @@ Matches saved before the draft existed keep the original three powers (Risk, Gif
 | **Steal** (خطف السؤال) | On the **other** team's turn, after they pick a question and before it is shown | You answer **first**. Get it right and you earn the question's points. If you fail and the original team answers correctly, they earn the points **plus 200** (400, 600 or 800). If neither team gets it, nobody scores. |
 | **Lock out** (إغلاق السؤال) | On your turn, before picking a question | Only your team can score this question: the other team gets **no 15-second chance** and cannot Steal it. Answer correctly and you earn the normal points; otherwise nobody scores. |
 | **Two answers** (إجابتان) | On your turn, before picking a question | Your team may give **two answers**; the host counts it as correct if either one is right. Scoring is normal, and the other team still gets its usual 15-second chance. |
+
+## Freeze bonus
+
+The freeze bonus (مكافأة التجميد) rewards a team for answering the **other team's** questions. It is not a power: every team can earn it, and it takes no draft slot.
+
+- Two kinds of answer count: a correct answer in the **15-second chance** on the other team's question, and a **successful Steal**. Answers on your own questions don't count.
+- When a team reaches the number chosen in setup (3 by default), **one of the other team's remaining questions is frozen at random**. Which question is frozen is kept secret: nothing marks it on the board or while the question is asked. When its answer is shown (إظهار الإجابة), the screen turns icy and announces that the question was frozen, and by which team.
+- On a frozen question, **its owner can't gain points**: a correct answer earns nothing (with Risk, Gift or Steal too). Losses still apply, so a failed Risk still costs points. The other team scores normally if it answers. Powers can still be used on it.
+- Each team can earn the freeze **once per match**. If the other team has no questions left when the bonus is earned, it is lost.
+- Under each team's score, ❄️ shows its progress (for example 2 of 3), then "تم التجميد" once it has frozen a question, or "لا أسئلة متبقية" if the bonus was lost. Once the frozen question has been played, the line disappears.
+- [Fixing a mistake](#fixing-a-mistake) recalculates the bonus. If the corrected result no longer reaches the number, the freeze is removed; a correction that changes nothing keeps the same frozen question.
+- Choose **إيقاف** in setup to play without it. Matches saved before the bonus existed play without it.
 
 ## Fixing a mistake
 

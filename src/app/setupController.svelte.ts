@@ -5,7 +5,8 @@
  * localStorage; the match itself only ever lives in IndexedDB.
  */
 import {
-  DEFAULT_CATEGORY_COUNT, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE
+  DEFAULT_CATEGORY_COUNT, DEFAULT_FREEZE_THRESHOLD, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE,
+  type FreezeThreshold
 } from '../config/gameConfig';
 import { assignBalancedAvoiding, selectRandomCategoryIds, selectTiebreakersAvoiding } from '../engine/assignment';
 import { tick } from 'svelte';
@@ -40,6 +41,8 @@ export class SetupController {
   teamBColor = $state(DEFAULT_TEAM_COLORS.B);
   timerEnabled = $state(true);
   tieLimit = $state(DEFAULT_TIE_LIMIT);
+  /** Freeze bonus threshold for the next match; 'off' creates a match without the bonus. */
+  freezeThreshold = $state<FreezeThreshold | 'off'>(DEFAULT_FREEZE_THRESHOLD);
   categoryCount = $state<CategoryCount>(DEFAULT_CATEGORY_COUNT);
   /** Who picked which category: only the turn order needs it, the match plays every chosen category. */
   categoryPicks = $state<CategoryPicks>(emptyCategoryPicks());
@@ -68,7 +71,8 @@ export class SetupController {
       saveSetupPreferences({
         teamAName: this.teamAName, teamBName: this.teamBName, teamAColor: this.teamAColor,
         teamBColor: this.teamBColor, timerEnabled: this.timerEnabled, tieLimit: Number(this.tieLimit),
-        categoryCount: this.categoryCount, categoryIds: this.selectedCategoryIds, powerPicks: this.powerPicks
+        categoryCount: this.categoryCount, categoryIds: this.selectedCategoryIds, powerPicks: this.powerPicks,
+        freezeThreshold: this.freezeThreshold
       });
     });
   }
@@ -86,6 +90,7 @@ export class SetupController {
       ? restored.teamBColor : this.palette.find(color => color !== restoredAColor)!;
     this.timerEnabled = restored.timerEnabled;
     this.tieLimit = restored.tieLimit;
+    this.freezeThreshold = restored.freezeThreshold;
     this.categoryCount = restored.categoryCount;
     this.categoryPicks = splitIntoBlocks(restored.categoryIds, this.draftStarter, restored.categoryCount / 2);
     this.powerPicks = restored.powerPicks ?? emptyPicks();
@@ -112,6 +117,7 @@ export class SetupController {
       this.teamBColor = DEFAULT_TEAM_COLORS.B;
       this.timerEnabled = true;
       this.tieLimit = DEFAULT_TIE_LIMIT;
+      this.freezeThreshold = DEFAULT_FREEZE_THRESHOLD;
       this.categoryCount = DEFAULT_CATEGORY_COUNT;
       this.categoryPicks = emptyCategoryPicks();
       this.powerPicks = emptyPicks();
@@ -253,6 +259,8 @@ export class SetupController {
         turn: first,
         timerEnabled: this.timerEnabled,
         tieLimit: this.tieLimit,
+        // Left out when off: a missing threshold is how old saves and bonus-free matches both read.
+        ...(this.freezeThreshold === 'off' ? {} : { freezeThreshold: this.freezeThreshold }),
         phase: 'board',
         tie: createTieState(tieSelection.questions, this.tieLimit, first)
       };

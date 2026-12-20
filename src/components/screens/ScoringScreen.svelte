@@ -3,6 +3,7 @@
   import AnswerReveal from '../game/AnswerReveal.svelte';
   import LegacyQuestionImage from '../game/LegacyQuestionImage.svelte';
   import OutcomeChoices, { teamOutcomeOptions } from '../game/OutcomeChoices.svelte';
+  import FrozenQuestionReveal from '../game/FrozenQuestionReveal.svelte';
   import QuestionCard from '../game/QuestionCard.svelte';
   import QuestionTeams from '../game/QuestionTeams.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
@@ -24,10 +25,12 @@
   };
 </script>
 
-<QuestionCard eyebrow="تأكيد الإجابة">
+<!-- A frozen question is revealed only here, after "إظهار الإجابة": the card frosts over and the banner says who froze it. -->
+<QuestionCard eyebrow="تأكيد الإجابة" extraClass={active.frozen ? 'question-frozen' : undefined}>
   {#snippet beforeEyebrow()}
     <QuestionTeams teams={game.teams} owner={active.owner}/>
   {/snippet}
+  <FrozenQuestionReveal tile={active} teams={game.teams}/>
   <h1>{active.question.question}</h1>
   <LegacyQuestionImage question={active.question} onOpenChange={onMediaOpenChange}/>
   <AnswerReveal answer={active.question.answer}/>

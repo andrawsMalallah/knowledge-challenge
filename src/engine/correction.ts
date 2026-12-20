@@ -1,4 +1,5 @@
 import type { Outcome, Power, ScoreRecord, Session, SessionSnapshot, TeamId } from '../types/game';
+import { applyFreezeBonus, unfreezeQuestion } from './freezeBonus';
 import { additionalDelta } from './lifelines';
 import { allowedOutcomes, opposite } from './rules';
 import { createTieState } from './tiebreaker';
@@ -19,7 +20,8 @@ function assertAllowedOutcome(outcome: Outcome, power: Power | undefined, powerT
   if (!allowedOutcomes(power, powerTeam).includes(outcome)) throw new Error('هذه النتيجة غير ممكنة مع إغلاق السؤال');
 }
 
-export function confirmScoring(game: Session, outcome: Outcome): Session {
+/** `random` picks the question a freeze bonus earned by this result freezes; tests pass a seeded one. */
+export function confirmScoring(game: Session, outcome: Outcome, random: () => number = Math.random): Session {
   if (game.phase !== 'scoring' || !game.activeId) throw new Error('لا يوجد سؤال للتقييم');
   const tile = game.tiles.find(candidate => candidate.question.id === game.activeId);
   if (!tile || tile.completed) throw new Error('السؤال مكتمل');
@@ -36,7 +38,7 @@ export function confirmScoring(game: Session, outcome: Outcome): Session {
   const tie = completed && tied && game.tie
     ? createTieState(game.tie.questions, game.tieLimit, opposite(game.turn), game.tie.format === 'shootout')
     : game.tie;
-  return {
+  const scored: Session = {
     ...game,
     tie,
     history: [...(game.history ?? []), record],
@@ -51,6 +53,7 @@ export function confirmScoring(game: Session, outcome: Outcome): Session {
     teams: { A: { ...game.teams.A, score: after.A }, B: { ...game.teams.B, score: after.B } },
     tiles: game.tiles.map(candidate => candidate.question.id === tile.question.id ? { ...candidate, completed: true, outcome } : candidate)
   };
+  return applyFreezeBonus(scored, record, random);
 }
 
 export function beginCorrection(game: Session): Session {
@@ -73,15 +76,19 @@ export function setCorrectionOutcome(game: Session, selected: Outcome): Session 
   return { ...game, correction: { ...game.correction, selected } };
 }
 
-/** Recalculate from original pre-answer scores; the Gift prepaid +200 is already in `before`. */
-export function confirmCorrection(game: Session): Session {
+/**
+ * Recalculate from original pre-answer scores; the Gift prepaid +200 is already in `before`.
+ * The freeze bonus is decided again too: the corrected result may now reach, or no longer reach, the threshold.
+ */
+export function confirmCorrection(game: Session, random: () => number = Math.random): Session {
   if (game.phase !== 'correction' || !game.correction?.selected) throw new Error('اختر الإجابة');
   const { original, selected } = game.correction;
   const record = original.lastRecord;
   if (!record) throw new Error('لا توجد نتيجة');
   const tile = original.tiles.find(candidate => candidate.question.id === record.questionId);
   if (!tile) throw new Error('السؤال غير موجود');
-  const scoringContext: Session = { ...game, turn: record.turnBefore,
+  // The corrected question is the one being scored, so rules that read the scored tile (the freeze) apply again.
+  const scoringContext: Session = { ...game, tiles: original.tiles, activeId: record.questionId, turn: record.turnBefore,
     activePower: record.power, activePowerTeam: record.powerTeam };
   const delta = additionalDelta(scoringContext, tile.question.points, selected);
   const after: Record<TeamId, number> = { A: record.before.A + delta.A, B: record.before.B + delta.B };
@@ -109,12 +116,14 @@ export function confirmCorrection(game: Session): Session {
     nextPhase = original.phase;
     nextResult = original.result;
   }
-  return { ...game, ...structuredClone(original), correction: undefined,
+  const { frozeQuestionId: _previousFreeze, ...recordWithoutFreeze } = record;
+  const correctedRecord: ScoreRecord = { ...recordWithoutFreeze, outcome: selected, after, corrected: record.corrected || resultChanged };
+  const corrected: Session = { ...game, ...structuredClone(original), correction: undefined,
     phase: nextPhase, result: nextResult, tie: nextTie,
     teams: { A: { ...original.teams.A, score: after.A }, B: { ...original.teams.B, score: after.B } },
     tiles: original.tiles.map(candidate => candidate.question.id === record.questionId ? { ...candidate, outcome: selected } : candidate),
-    lastRecord: { ...record, outcome: selected, after,
-      corrected: record.corrected || resultChanged },
-    history: game.history?.map(entry => entry.questionId === record.questionId
-      ? { ...record, outcome: selected, after, corrected: record.corrected || resultChanged } : entry) };
+    lastRecord: correctedRecord,
+    history: game.history?.map(entry => entry.questionId === record.questionId ? correctedRecord : entry) };
+  // Undo the freeze the original result made, then decide again, keeping the same question when it still applies.
+  return applyFreezeBonus(unfreezeQuestion(corrected, record.frozeQuestionId), correctedRecord, random, record.frozeQuestionId);
 }

@@ -1,5 +1,5 @@
 import type { Power, ScoreRecord, Session, TieBreakerState } from '../types/game';
-import { POWERS_PER_TEAM } from '../config/gameConfig';
+import { FREEZE_THRESHOLD_OPTIONS, POWERS_PER_TEAM } from '../config/gameConfig';
 import { ALL_POWERS, teamPowers } from '../engine/lifelines';
 import { allowedOutcomes } from '../engine/rules';
 import { validOptionalExplanation } from '../engine/questionContent';
@@ -77,6 +77,8 @@ function validateHeaderAndTeams(session: Session): void {
         team.used.some(power => !teamPowers(team).includes(power))) invalid(`الفريق ${id}`);
   }
   if (session.teams.A.color.toLowerCase() === session.teams.B.color.toLowerCase()) invalid('ألوان الفرق');
+  // Missing means the bonus is off (and every save made before it existed).
+  if (session.freezeThreshold !== undefined && !FREEZE_THRESHOLD_OPTIONS.includes(session.freezeThreshold)) invalid('مكافأة التجميد');
 }
 
 /** Returns the IDs of all regular questions, used by later checks. */
@@ -102,8 +104,13 @@ function validateCategoriesAndTiles(session: Session): Set<string> {
     const slot = `${question.categoryId}:${tile.owner}:${question.points}`;
     // Only completed tiles carry an outcome.
     if (boardSlots.has(slot) || (!tile.completed && tile.outcome !== undefined) || (tile.completed && !isOutcome(tile.outcome))) invalid('توزيع الأسئلة');
+    if (tile.frozen !== undefined && tile.frozen !== true) invalid('سؤال مجمّد');
     questionIds.add(question.id);
     boardSlots.add(slot);
+  }
+  // Each team can earn the freeze bonus once, so each team has at most one frozen question.
+  for (const owner of ['A', 'B'] as const) {
+    if (session.tiles.filter(tile => tile.owner === owner && tile.frozen).length > 1) invalid('سؤال مجمّد');
   }
   return questionIds;
 }
@@ -134,6 +141,11 @@ function validateScoreRecords(session: Session, questionIds: Set<string>): void 
         !['A', 'B'].every(id => Number.isSafeInteger(scores(record.before)[id]) && Number.isSafeInteger(scores(record.after)[id])) ||
         typeof record.corrected !== 'boolean' || (record.power !== undefined && (!isPower(record.power) || !isTeamId(record.powerTeam))) ||
         !allowedOutcomes(record.power, record.powerTeam).includes(record.outcome)) invalid('سجل النقاط');
+    // The freeze a record earned lands on a frozen question of the other team, never of the team that earned it.
+    if (record.frozeQuestionId !== undefined) {
+      const frozenTile = session.tiles.find(tile => tile.question.id === record.frozeQuestionId);
+      if (!isTeamId(record.outcome) || !frozenTile?.frozen || frozenTile.owner === record.outcome) invalid('سجل النقاط');
+    }
   }
 }
 

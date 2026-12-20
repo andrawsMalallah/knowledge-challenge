@@ -15,7 +15,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 
 const BASE: SetupPreferences = {
   teamAName: 'الصقور', teamBName: 'النمور', teamAColor: '#2563EB', teamBColor: '#DC2626',
-  timerEnabled: true, tieLimit: 3, categoryCount: 6, categoryIds: ['general/mixed']
+  timerEnabled: true, tieLimit: 3, categoryCount: 6, categoryIds: ['general/mixed'], freezeThreshold: 3
 };
 
 function storeRaw(value: unknown): void {
@@ -51,3 +51,19 @@ for (const [label, powerPicks] of [
     assert.equal(loaded?.powerPicks, undefined);
   });
 }
+
+test('the freeze bonus threshold comes back after a reload, including "off"', () => {
+  for (const freezeThreshold of [4, 'off'] as const) {
+    saveSetupPreferences({ ...BASE, freezeThreshold });
+    assert.equal(loadSetupPreferences()?.freezeThreshold, freezeThreshold);
+  }
+});
+
+test('an unknown or missing freeze threshold loads the default 3, keeping the other preferences', () => {
+  for (const freezeThreshold of [2, 6, '3', null, undefined]) {
+    storeRaw({ ...BASE, freezeThreshold });
+    const loaded = loadSetupPreferences();
+    assert.equal(loaded?.freezeThreshold, 3);
+    assert.equal(loaded?.teamAName, 'الصقور');
+  }
+});

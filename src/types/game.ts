@@ -1,4 +1,5 @@
 import type { TimerState } from '../engine/timer';
+import type { FreezeThreshold } from '../config/gameConfig';
 
 export type TeamId = 'A' | 'B';
 export type Outcome = TeamId | 'neither';
@@ -41,7 +42,8 @@ export interface Category {
 }
 /** `powers` is the set drafted before the match; saves made before drafting existed have none (see `teamPowers`). */
 export interface Team { id: TeamId; name: string; color: string; score: number; used: Power[]; powers?: Power[]; }
-export interface Tile { question: Question; owner: TeamId; completed: boolean; outcome?: Outcome; }
+/** `frozen` marks the question the other team froze with its freeze bonus: its owner can't gain points on it. It stays set after the question is played. */
+export interface Tile { question: Question; owner: TeamId; completed: boolean; outcome?: Outcome; frozen?: true; }
 export interface ScoreRecord {
   questionId: string;
   outcome: Outcome;
@@ -51,6 +53,8 @@ export interface ScoreRecord {
   powerTeam?: TeamId;
   turnBefore: TeamId;
   corrected: boolean;
+  /** Set on the result that earned its team the freeze bonus: the other team's question it froze. */
+  frozeQuestionId?: string;
 }
 export interface CorrectionState { original: SessionSnapshot; selected?: Outcome; }
 export interface SessionSnapshot {
@@ -99,4 +103,6 @@ export interface Session {
   boardScrollY?: number;
   /** Every confirmed regular result, kept in saves and backups; not shown in the interface. */
   history?: ScoreRecord[];
+  /** Correct answers on the other team's questions needed to earn the freeze bonus. Missing means off, including every match saved before the bonus existed. */
+  freezeThreshold?: FreezeThreshold;
 }

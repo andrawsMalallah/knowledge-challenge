@@ -1,6 +1,7 @@
 <script lang="ts">
   import { LIGHT_TEAM_COLOR, TEAM_IDS } from '../../config/gameConfig';
   import ActionButton from '../ui/ActionButton.svelte';
+  import { freezeStatus } from '../../engine/freezeBonus';
   import { ALL_POWERS, available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
   import { tiers } from '../../engine/rules';
   import { formatNumber } from '../../services/formatting';
@@ -14,6 +15,17 @@
   const turnTeam = $derived(game.teams[game.turn]);
   /** The turn team's drafted powers, minus Steal, which is chosen after a tile is selected. Kept in draft-card order. */
   const boardPowers = $derived(ALL_POWERS.filter(power => power !== 'steal' && teamPowers(turnTeam).includes(power)));
+
+  /** The scoreboard line under each team; none when the match was created with the bonus off, or once the
+   * frozen question has been played and the bonus is used up. Which question is frozen stays secret (user decision). */
+  function freezeProgress(teamId: TeamId): string | undefined {
+    if (!game.freezeThreshold) return;
+    const status = freezeStatus(game, teamId);
+    if (status.played) return;
+    if (status.earned) return '❄️ تم التجميد';
+    if (status.lost) return '❄️ لا أسئلة متبقية';
+    return `❄️ ${formatNumber(status.count)} من ${formatNumber(game.freezeThreshold)}`;
+  }
 
   function tileFor(category: Category, points: Tier, owner: TeamId) {
     return game.tiles.find(candidate => candidate.question.categoryId === category.id
@@ -37,7 +49,10 @@
 <div class="scoreboard">
   {#each TEAM_IDS as teamId}
     {@const team = game.teams[teamId]}
-    <div style:--team-color={team.color} class="team"><span>{team.name}</span><strong>{formatNumber(team.score)}</strong></div>
+    {@const progress = freezeProgress(teamId)}
+    <div style:--team-color={team.color} class="team"><span>{team.name}</span><strong>{formatNumber(team.score)}</strong>
+      {#if progress}<small class="freeze-progress">{progress}</small>{/if}
+    </div>
   {/each}
 </div>
 <div class="turn card">دور الاختيار: <strong style:color={turnTeam.color}>{turnTeam.name}</strong></div>

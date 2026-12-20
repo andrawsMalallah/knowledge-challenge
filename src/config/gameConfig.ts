@@ -27,6 +27,11 @@ export const GIFT_OWNER_REWARD = 1200;
 /** Steal: extra points for the original team when the stealing team fails and the owner answers. */
 export const STEAL_RECOVERY_BONUS = 200;
 
+/** Freeze bonus: how many correct answers on the other team's questions earn it. The host picks one per match, or turns it off. */
+export const FREEZE_THRESHOLD_OPTIONS = [3, 4, 5] as const;
+export type FreezeThreshold = typeof FREEZE_THRESHOLD_OPTIONS[number];
+export const DEFAULT_FREEZE_THRESHOLD: FreezeThreshold = 3;
+
 /** How often the running timer is advanced. */
 export const TIMER_TICK_INTERVAL_MS = 200;
 /** A running timer is saved at most this often (phase changes and pauses save immediately). */

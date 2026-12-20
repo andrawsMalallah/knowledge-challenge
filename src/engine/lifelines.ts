@@ -91,5 +91,9 @@ export function commitPower(game: Session): Session {
 export function additionalDelta(game: Session, points: Tier, outcome: TeamId | 'neither'): Record<TeamId,number> {
   const original = scoreDelta(points, game.turn, outcome, game.activePower, game.activePowerTeam);
   if (game.activePower === 'gift' && game.activePowerTeam) original[opposite(game.activePowerTeam)] -= GIFT_PROVISIONAL_POINTS;
+  // Freeze bonus: the owner of a frozen question can't gain points on it, but losses (a failed Risk) still apply,
+  // and the other team scores normally.
+  const scoredTile = game.tiles.find(tile => tile.question.id === game.activeId);
+  if (scoredTile?.frozen && original[scoredTile.owner] > 0) original[scoredTile.owner] = 0;
   return original;
 }

@@ -41,6 +41,7 @@
 {:else if app.screen === 'setup'}
   <SetupScreen bind:teamAName={setup.teamAName} bind:teamBName={setup.teamBName} bind:teamAColor={setup.teamAColor}
     bind:teamBColor={setup.teamBColor} bind:tieLimit={setup.tieLimit} bind:timerEnabled={setup.timerEnabled}
+    bind:freezeThreshold={setup.freezeThreshold}
     setupPage={setup.setupPage} palette={setup.palette} draftTurn={setup.draftTurn} powerTurn={setup.powerTurn}
     powerPicks={setup.powerPicks} categoryPicks={setup.categoryPicks} categoryCount={setup.categoryCount}
     selectedCategoryIds={setup.selectedCategoryIds} playableCategoryCount={setup.categories.length}

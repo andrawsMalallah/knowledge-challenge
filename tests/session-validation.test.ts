@@ -108,3 +108,59 @@ test('rejects a Lock out record that pays the other team', () => {
   assert.throws(() => validateSession({ ...session, lastRecord: record }));
   assert.doesNotThrow(() => validateSession({ ...session, lastRecord: { ...record, outcome: 'A', after: { A: 200, B: 0 } } }));
 });
+
+/** Team B's 200 (tiles[1]) answered by A in the rebound, which earned A the freeze on B's 400 (tiles[3]). */
+function frozenBoardSession(frozeQuestionIndex = 3): Session {
+  const session = boardSession();
+  session.freezeThreshold = 3;
+  session.tiles[1] = { ...session.tiles[1], completed: true, outcome: 'A' };
+  session.tiles[3] = { ...session.tiles[3], frozen: true };
+  session.history = [{ questionId: session.tiles[1].question.id, outcome: 'A', before: { A: 0, B: 0 }, after: { A: 200, B: 0 },
+    turnBefore: 'B', corrected: false, frozeQuestionId: session.tiles[frozeQuestionIndex].question.id }];
+  return session;
+}
+
+test('accepts one frozen question per team, with the record that froze it', () => {
+  const session = frozenBoardSession();
+  session.tiles[0] = { ...session.tiles[0], frozen: true };
+  assert.doesNotThrow(() => validateSession(session));
+});
+
+test('accepts an old session with no history, no frozen questions and no threshold', () => {
+  const session = boardSession();
+  assert.equal(session.history, undefined);
+  assert.equal(session.freezeThreshold, undefined);
+  assert.doesNotThrow(() => validateSession(session));
+});
+
+test('rejects two frozen questions owned by the same team', () => {
+  const session = frozenBoardSession();
+  session.tiles[5] = { ...session.tiles[5], frozen: true };
+  assert.throws(() => validateSession(session), /سؤال مجمّد/);
+});
+
+test('rejects a frozen mark other than true', () => {
+  for (const frozen of [false, 'yes', 1]) {
+    const session = boardSession();
+    session.tiles[0] = { ...session.tiles[0], frozen } as unknown as Session['tiles'][number];
+    assert.throws(() => validateSession(session), /سؤال مجمّد/);
+  }
+});
+
+test('rejects a record whose frozen question is not frozen, or belongs to the team that earned it', () => {
+  assert.throws(() => validateSession(frozenBoardSession(5)), /سجل النقاط/);
+  const ownQuestion = frozenBoardSession(2);
+  ownQuestion.tiles[2] = { ...ownQuestion.tiles[2], frozen: true };
+  assert.throws(() => validateSession(ownQuestion), /سجل النقاط/);
+  const noOne = frozenBoardSession();
+  noOne.history![0] = { ...noOne.history![0], outcome: 'neither', after: { A: 0, B: 0 } };
+  noOne.tiles[1] = { ...noOne.tiles[1], outcome: 'neither' };
+  assert.throws(() => validateSession(noOne), /سجل النقاط/);
+});
+
+test('accepts freeze thresholds 3, 4 and 5 and rejects anything else', () => {
+  for (const freezeThreshold of [3, 4, 5] as const) assert.doesNotThrow(() => validateSession({ ...boardSession(), freezeThreshold }));
+  for (const freezeThreshold of [2, 6, 'off', '3']) {
+    assert.throws(() => validateSession({ ...boardSession(), freezeThreshold } as unknown as Session), /مكافأة التجميد/);
+  }
+});

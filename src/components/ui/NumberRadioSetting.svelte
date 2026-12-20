@@ -1,5 +1,8 @@
-<script lang="ts">
-  let {title,description,options,value=$bindable()}:{title:string;description:string;options:readonly number[];value:number}=$props();
+<script lang="ts" generics="Option extends number | string">
+  /** A row of radio buttons. Options are usually numbers; `optionLabel` names any that aren't (such as "off"). */
+  let {title,description,options,value=$bindable(),optionLabel=String}:{
+    title:string;description:string;options:readonly Option[];value:Option;optionLabel?:(option:Option)=>string
+  }=$props();
   const id=$props.id();
 </script>
 <section class="number-setting" aria-labelledby={`${id}-title`}>
@@ -8,8 +11,8 @@
   <div class="number-radio-options" role="radiogroup" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
     {#each options as option}
       <label class="number-radio" class:selected={value===option}>
-        <input type="radio" name={id} value={option} bind:group={value} aria-label={String(option)}/>
-        <span>{option}</span>
+        <input type="radio" name={id} value={option} bind:group={value} aria-label={optionLabel(option)}/>
+        <span>{optionLabel(option)}</span>
       </label>
     {/each}
   </div>
