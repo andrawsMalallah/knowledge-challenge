@@ -125,7 +125,7 @@ The question bank has **28 main categories** and **207 subcategories**: football
 - The match saves automatically after every step. If the page is refreshed or the device restarts, continue from **Continue saved game** (متابعة اللعبة المحفوظة) on Home. The timer stays paused until you resume.
 - Saves are kept in **this browser on this device** only. Another browser, another device or a different web address has its own separate saves.
 - **Export backup** (تصدير نسخة احتياطية) downloads a file with the current match and the used-question history. **Import backup** (استيراد نسخة احتياطية) on another device continues the same match there.
-- **Delete saved game** (حذف اللعبة المحفوظة) removes the current match, keeping your setup choices.
+- To remove a saved match, start a **New game** (لعبة جديدة): it asks before replacing the saved match, and keeps your setup choices.
 - Clearing the browser's site data deletes saves, so export a backup if the match matters.
 
 **More than one tab:** only one tab can control the match at a time. Any other tab shows a read-only screen with an option to take control; the first tab saves and pauses before handing over.

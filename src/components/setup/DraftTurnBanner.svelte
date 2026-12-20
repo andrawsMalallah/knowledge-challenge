@@ -21,11 +21,11 @@
     powers: 'الانتقال إلى زر إنشاء اللعبة'
   };
 
-  /** Scrolls to the page's bottom buttons and moves focus to the first one, so keyboard users land there too.
-   * Focus goes first: moving focus after a smooth scroll has started can cancel that scroll. */
+  /** Scrolls all the way to the bottom of the page (user request), where the next button is, and moves focus to that
+   * button so keyboard users land there too. Focus goes first: moving focus after a smooth scroll has started can cancel it. */
   function jumpToPageActions(): void {
     jumpTarget?.querySelector('button')?.focus({ preventScroll: true });
-    jumpTarget?.scrollIntoView({ behavior: scrollBehavior(), block: 'end' });
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() });
   }
 </script>
 

@@ -2,7 +2,6 @@
   import { tick } from 'svelte';
   import type { AppState } from '../../app/appState.svelte';
   import type { GameActions } from '../../app/gameActions.svelte';
-  import type { SavedDataController } from '../../app/savedDataController.svelte';
   import type { SetupController } from '../../app/setupController.svelte';
   import type { Outcome } from '../../types/game';
   import BoardScreen from '../screens/BoardScreen.svelte';
@@ -21,8 +20,8 @@
   import TieScoringScreen from '../screens/TieScoringScreen.svelte';
 
   /** Shows the screen for `app.screen`. Screens only display data and report actions. */
-  let { app, setup, actions, savedData }: {
-    app: AppState; setup: SetupController; actions: GameActions; savedData: SavedDataController;
+  let { app, setup, actions }: {
+    app: AppState; setup: SetupController; actions: GameActions;
   } = $props();
 
   const game = $derived(app.game);
@@ -51,8 +50,8 @@
 </script>
 
 {#if app.screen === 'home'}
-  <HomeScreen savedSummary={app.savedSummary} savedProgress={app.savedProgress} deleteDisabled={app.busy || app.confirmationPending}
-    onNewGame={() => setup.startNewSetup()} onResume={() => actions.resumeSavedGame()} onDeleteSaved={() => savedData.deleteSavedGame()}
+  <HomeScreen savedSummary={app.savedSummary} savedProgress={app.savedProgress}
+    onNewGame={() => setup.startNewSetup()} onResume={() => actions.resumeSavedGame()}
     onHowToPlay={() => openHowToPlay()}/>
 {:else if app.screen === 'how-to-play'}
   <HowToPlayScreen onBack={() => leaveHowToPlay()}/>

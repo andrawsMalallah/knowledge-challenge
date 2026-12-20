@@ -310,28 +310,6 @@ button:disabled {
   filter: saturate(.5);
 }
 
-/* A quiet link-style action, for rare things such as deleting the saved match from Home. */
-button.text-button {
-  min-height: 44px;
-  padding: 8px 12px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: var(--color-text-soft);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-button.text-button:not(:disabled):active {
-  transform: none;
-  box-shadow: none;
-}
-
-button.text-button-danger {
-  color: var(--color-danger);
-}
-
 /* ==========================================================================
    Page layout and shared surfaces
    ========================================================================== */
@@ -379,7 +357,7 @@ footer {
 
 footer {
   text-align: center;
-  margin: 48px 0 10px;
+  margin: 32px 0 10px;
 }
 
 /* Panels: a faint top highlight and a long soft shadow, like a lit stage riser. */
@@ -574,10 +552,6 @@ footer {
 
 .home-actions > button {
   min-width: 220px;
-}
-
-.saved-match-delete {
-  margin-top: 14px;
 }
 
 /* ==========================================================================
@@ -981,13 +955,14 @@ footer {
   text-align: center;
 }
 
-/* The question text reads from the right like the rest of the page (user decision); the card's badges,
-   timer and buttons stay centred. */
+/* The question text is a justified block (user decision): every full line runs from the right edge to the left
+   edge, and only the last line stops short, starting from the right. The card's badges, timer and buttons stay centred. */
 .question h1 {
   font-size: var(--text-xl);
   line-height: 1.8;
   margin: .5em 0;
-  text-align: start;
+  text-align: justify;
+  text-align-last: start;
 }
 
 .prequestion-title {
@@ -1098,8 +1073,12 @@ footer {
   50% { transform: scale(1.12); }
 }
 
+/* The pause/resume button under the clock: smaller than the main actions (user request). */
 .timer-ring + button {
-  min-width: 230px;
+  min-width: 170px;
+  min-height: 40px;
+  padding: 7px 18px;
+  font-size: var(--text-sm);
   margin-bottom: 10px;
 }
 

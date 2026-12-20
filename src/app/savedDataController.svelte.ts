@@ -10,7 +10,7 @@ import { formatNumber } from '../services/formatting';
 import { validateImageBlob } from '../services/imageValidation';
 import { parseQuestionHistory } from '../services/questionHistory.mjs';
 import {
-  clearQuestionHistory, deleteSavedGames, installImportedSession, mergeQuestionHistory, pruneUnusedMedia,
+  clearQuestionHistory, installImportedSession, mergeQuestionHistory, pruneUnusedMedia,
   readQuestionHistory, readSession, saveSession
 } from '../services/storage';
 import { hasGameControl } from '../services/tabControl';
@@ -36,30 +36,6 @@ export class SavedDataController {
         app.error = 'تعذر قراءة اللعبة المحفوظة؛ لن يتم حذفها. استخدم إعادة المحاولة أو استورد نسخة احتياطية.';
       });
     });
-  }
-
-  async deleteSavedGame(): Promise<void> {
-    const app = this.app;
-    if (app.screen !== 'home' || app.busy || !await app.requestConfirmation({
-      title: 'حذف اللعبة المحفوظة',
-      message: 'هل تريد حذف اللعبة المحفوظة وأي تحضير غير مكتمل؟ لا يمكن التراجع عن الحذف. ستبقى أسماء الفرق والإعدادات محفوظة.',
-      confirmLabel: 'حذف اللعبة',
-      danger: true
-    })) return;
-    app.busy = true;
-    app.error = '';
-    try {
-      await deleteSavedGames();
-      app.game = null;
-      app.savedSummary = '';
-      app.savedProgress = undefined;
-      app.preparationAvailable = false;
-      app.selectedOutcome = undefined;
-    } catch {
-      app.error = 'تعذر حذف اللعبة المحفوظة. أعد المحاولة.';
-    } finally {
-      app.busy = false;
-    }
   }
 
   async resetQuestionHistory(): Promise<void> {

@@ -2,10 +2,11 @@
   import { formatNumber } from '../../services/formatting';
   import ActionButton from '../ui/ActionButton.svelte';
 
-  /** With a saved match, continuing it is the main action; otherwise starting a new one is (user decision 4). */
-  let { savedSummary, savedProgress, deleteDisabled, onNewGame, onResume, onDeleteSaved, onHowToPlay }: {
-    savedSummary: string; savedProgress: { completed: number; total: number } | undefined; deleteDisabled: boolean;
-    onNewGame: () => void; onResume: () => void; onDeleteSaved: () => void; onHowToPlay: () => void;
+  /** With a saved match, continuing it is the main action; otherwise starting a new one is (user decision 4).
+   * There is no separate delete button (user decision): "لعبة جديدة" asks before it replaces the saved match. */
+  let { savedSummary, savedProgress, onNewGame, onResume, onHowToPlay }: {
+    savedSummary: string; savedProgress: { completed: number; total: number } | undefined;
+    onNewGame: () => void; onResume: () => void; onHowToPlay: () => void;
   } = $props();
 
   const progressPercent = $derived(savedProgress?.total ? Math.round(savedProgress.completed / savedProgress.total * 100) : 0);
@@ -40,7 +41,4 @@
     {/if}
     <ActionButton label="كيف تلعب؟" secondary onclick={onHowToPlay}/>
   </div>
-  {#if savedSummary}
-    <button type="button" class="text-button text-button-danger saved-match-delete" disabled={deleteDisabled} onclick={onDeleteSaved}>حذف اللعبة المحفوظة</button>
-  {/if}
 </section>

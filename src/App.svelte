@@ -72,9 +72,9 @@
             <ActionButton label="إلغاء التحضير" secondary onclick={() => preparation.cancelPreparation()} disabled={app.busy}/>
           </div>
         {/if}
-        <ScreenRouter {app} {setup} {actions} {savedData}/>
+        <ScreenRouter {app} {setup} {actions}/>
       </div>
-      <footer>تحدي المعرفة · كل سؤال فرصة للفوز</footer>
+      <footer><bdi dir="ltr">© {new Date().getFullYear()} Andraws Malallah</bdi></footer>
     </main>
   </div>
 {/if}
