@@ -38,6 +38,10 @@
   --color-text-soft: #cbd5e1;
   /* emphasized headings */
   --color-text-bright: #f8fafc;
+  /* finished steps and completed drafts */
+  --color-success: #4ade80;
+  /* quiet borders on setup cards and power trays */
+  --color-border-subtle: #3a3a42;
   font-family: 'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
   color: #f5f5f5;
   background: var(--color-page);
@@ -175,13 +179,6 @@ h2 {
   padding: 14px;
   margin-bottom: 15px;
   border-radius: 10px;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-  gap: 15px;
-  margin: 24px 0;
 }
 
 label {
@@ -426,24 +423,8 @@ footer {
   margin-block: 1.5rem;
 }
 
-.category-selection-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+.category-selection-title {
   margin-block: 18px;
-}
-
-.category-selection-toolbar h2 {
-  min-width: 0;
-  margin: 0;
-}
-
-.category-selection-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 .category-options {
@@ -481,28 +462,6 @@ footer {
 /* ==========================================================================
    Setup: team colors
    ========================================================================== */
-
-/* Compact mobile setup, readable question media, and team-driven tiles. */
-.team-color-setup {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr));
-  gap: 12px;
-  margin: 16px 0;
-  max-width: 580px;
-}
-
-.team-color-setup fieldset {
-  border: 1px solid #44454e;
-  border-radius: 12px;
-  min-width: 0;
-  padding: 8px;
-}
-
-.team-color-setup legend {
-  color: #e8e8ec;
-  padding: 0 6px;
-  font-weight: 650;
-}
 
 .color-swatches {
   display: grid;
@@ -920,9 +879,6 @@ footer {
 }
 
 @media (max-width:600px) {
-  .team-color-setup {
-    grid-template-columns: 1fr;
-  }
   .category-options {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
@@ -1464,57 +1420,12 @@ main {
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 8px 14px;
-  margin: 22px 0 8px;
+  margin: 18px 0 8px;
   padding: 14px 16px;
   border-radius: 14px;
   border: 2px solid var(--team-color);
   background: color-mix(in srgb, var(--team-color) 16%, var(--color-card));
   box-shadow: 0 10px 24px #0007;
-}
-
-.draft-steps {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: .85rem;
-  color: var(--color-text-soft);
-}
-
-.draft-step {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.draft-step-number {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--color-border-strong);
-  font-size: .75rem;
-  font-weight: 800;
-}
-
-.draft-step-current {
-  color: var(--color-text-bright);
-  font-weight: 700;
-}
-
-.draft-step-current .draft-step-number {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-page);
-}
-
-.draft-step-complete .draft-step-number {
-  border-color: #4ade80;
-  color: #4ade80;
 }
 
 .draft-banner-message {
@@ -1547,8 +1458,8 @@ main {
 }
 
 .draft-banner-done {
-  border-color: #4ade80;
-  background: color-mix(in srgb, #4ade80 10%, var(--color-card));
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-card));
 }
 
 .power-draft {
@@ -1563,13 +1474,6 @@ main {
   margin-top: 0;
 }
 
-.power-draft-locked {
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px dashed var(--color-border-strong);
-  color: var(--color-text-soft);
-}
-
 .power-trays {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1581,7 +1485,7 @@ main {
   padding: 12px;
   border-radius: 12px;
   background: var(--color-surface);
-  border: 1px solid #3a3a42;
+  border: 1px solid var(--color-border-subtle);
   border-top: 4px solid var(--team-color);
   transition: box-shadow .2s;
 }
@@ -1652,7 +1556,7 @@ main {
   text-align: start;
   background: var(--color-surface);
   color: var(--color-text-bright);
-  border: 1px solid #3a3a42;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 14px;
   transition: border-color .15s, transform .15s;
 }
@@ -1694,5 +1598,236 @@ main {
   }
   .draft-banner-message {
     font-size: 1rem;
+  }
+}
+
+/* ==========================================================================
+   Setup pages: step bar, team cards, match settings and page actions
+   ========================================================================== */
+
+/* Numbered circles joined by lines: current is amber, finished is green and clickable, upcoming is muted.
+   The bar spans the full width: settings at the start, categories exactly in the middle, powers at the end.
+   The two outer columns are always equal, which keeps the middle step centred, and the lines inside them
+   stretch or shrink with the screen. On phones the labels move under the numbers instead of wrapping. */
+.setup-stepper ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* First step: the line runs after it, to the middle step. Last step: the line runs before it, from the middle step. */
+.setup-step:first-child::after,
+.setup-step:last-child::before {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
+
+.setup-step:first-child::after {
+  margin-inline-end: 8px;
+}
+
+.setup-step:last-child::before {
+  margin-inline-start: 8px;
+}
+
+/* A line turns green once the step before it is done. */
+.setup-step-complete:first-child::after,
+.setup-step-complete + .setup-step:last-child::before {
+  background: var(--color-success);
+}
+
+/* The current step takes focus after a page change (see SetupController.goToSetupPage). */
+.setup-step:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.setup-step-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-weight: 600;
+}
+
+/* Upcoming steps are plain labels, not faded "broken" buttons. */
+.setup-step-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* The real label and the hidden copies share one grid cell; the cell takes the widest of them. */
+.setup-step-label {
+  display: inline-grid;
+}
+
+.setup-step-label > * {
+  grid-area: 1 / 1;
+}
+
+/* Sized at the current step's bold weight, so the width never changes as the current step moves. */
+.setup-step-label-sizer {
+  visibility: hidden;
+  font-weight: 800;
+}
+
+.setup-step-current .setup-step-button {
+  color: var(--color-text-bright);
+  font-weight: 800;
+}
+
+.setup-step-complete .setup-step-button:hover {
+  color: var(--color-text-bright);
+  background: var(--color-surface);
+}
+
+.setup-step-number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border-strong);
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.setup-step-current .setup-step-number {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-page);
+}
+
+.setup-step-complete .setup-step-number {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.setup-team-cards {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 700px) {
+  .setup-team-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Framed in the team's chosen colour, like its board tiles and result button. */
+.setup-team-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-top: 5px solid var(--team-color);
+  background: color-mix(in srgb, var(--team-color) 9%, var(--color-surface));
+}
+
+.setup-team-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.setup-team-card fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setup-team-card legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.setup-team-card .color-swatches {
+  justify-content: start;
+}
+
+.match-settings-card {
+  margin-top: 18px;
+  padding: 4px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+}
+
+.match-settings-card > h2 {
+  margin: 14px 0 0;
+  font-size: 1.1rem;
+}
+
+/* Inside the card the settings drop their own boxes and are separated by thin lines instead. */
+.match-settings-card .number-setting,
+.match-settings-card .preference-toggle {
+  margin: 0;
+  padding: 16px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.match-settings-card > :is(.number-setting, .preference-toggle) + :is(.number-setting, .preference-toggle) {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* The random and clear buttons of the categories and powers pages: their own row under the turn banner. */
+.setup-pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* On phones the two buttons fill the row evenly instead of hugging one side. */
+@media (max-width: 600px) {
+  .setup-pick-actions button {
+    flex: 1 1 140px;
+    padding-inline: 12px;
+  }
+}
+
+/* The next/create button sits on the start side, back on the end side. */
+.setup-page-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+@media (max-width: 600px) {
+  .setup-step-button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    font-size: .8rem;
+  }
+  .setup-page-actions {
+    flex-direction: column;
+  }
+  .setup-page-actions button {
+    width: 100%;
   }
 }

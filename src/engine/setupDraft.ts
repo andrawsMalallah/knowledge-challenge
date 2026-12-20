@@ -69,3 +69,17 @@ export function toggleCategoryPick(picks: CategoryPicks, starter: TeamId, perTea
 export function splitIntoBlocks(ids: readonly string[], starter: TeamId, perTeam: number): CategoryPicks {
   return { [starter]: ids.slice(0, perTeam), [opposite(starter)]: ids.slice(perTeam, perTeam * 2) } as CategoryPicks;
 }
+
+/** Setup is split into three pages, filled in this order: match settings, then categories, then powers. */
+export const SETUP_PAGES = ['settings', 'categories', 'powers'] as const;
+export type SetupPage = typeof SETUP_PAGES[number];
+
+/** Powers are drafted only after the categories, so their page stays closed until every category is chosen. */
+export function canOpenSetupPage(page: SetupPage, categoriesComplete: boolean): boolean {
+  return page !== 'powers' || categoriesComplete;
+}
+
+/** The step bar may only jump back: moving forward goes through each page's "next" button and its checks. */
+export function isEarlierSetupPage(page: SetupPage, current: SetupPage): boolean {
+  return SETUP_PAGES.indexOf(page) < SETUP_PAGES.indexOf(current);
+}

@@ -33,13 +33,15 @@ The game runs in the browser and can be installed like an app. It needs no accou
 
 ## Starting a match
 
+Setup has three pages, filled in order. A step bar at the top shows where you are: ① Settings → ② Categories → ③ Powers. Tap an earlier step to go back; going back keeps everything already picked.
+
 1. On the Home screen, press **New Game** (لعبة جديدة).
-2. Enter the two team names and pick a different colour for each team.
-3. Choose the tiebreaker length (1–5 attempts per team) and whether to use the answer timer.
-4. **Step 1, categories:** choose how many categories to play: **4, 6 or 8**. Open a main category to see its subcategories, or search by name. Each subcategory shows how many unused questions it has left. Each team picks **half** of the categories: the team that starts the match picks all of its categories first, then the other team picks all of its own. A banner in the current team's colour stays at the top of the screen and shows whose turn it is and how many that team has picked. Each chosen category is marked with the colour of the team that picked it; removing one gives the turn back to that team.
-5. **Step 2, powers:** once all categories are chosen, each team picks **3 of the 5** (see [Special powers](#special-powers)). The team that does *not* start the match picks all 3 of its powers first, then the other team picks its 3. Both teams may pick the same power. Tap a power in a team's tray to give it back; the turn then returns to that team.
-6. **Random selection** (اختيار عشوائي للتصنيفات والقوى) fills both teams' categories and powers at random; press it again to reshuffle. **Deselect all** (إلغاء تحديد الكل) clears the categories and the powers.
-7. Press **Create Game** (إنشاء اللعبة). It is enabled once the categories and both teams' powers are complete. The game loads the questions and opens the board.
+2. **Page ①, settings (الإعدادات):** each team has its own card with its name and colour (the two teams always get different colours). Below them, choose how many categories to play (**4, 6 or 8**), whether to use the answer timer, and the tiebreaker length (1–5 attempts per team). Press **Next: choose categories** (التالي: اختيار التصنيفات).
+3. **Page ②, categories (التصنيفات):** open a main category to see its subcategories, or search by name. Each subcategory shows how many unused questions it has left. Each team picks **half** of the categories: the team that starts the match picks all of its categories first, then the other team picks all of its own. A banner in the current team's colour stays at the top of the screen and shows whose turn it is and how many that team has picked. Each chosen category is marked with the colour of the team that picked it; removing one gives the turn back to that team. **Random** (اختيار عشوائي) fills the categories (press again to reshuffle) and **Clear** (إلغاء الاختيار) empties them; neither touches the powers. Once every category is chosen, press **Next: choose powers** (التالي: اختيار القوى).
+4. **Page ③, powers (القوى الخاصة):** each team picks **3 of the 5** (see [Special powers](#special-powers)). The team that does *not* start the match picks all 3 of its powers first, then the other team picks its 3. Both teams may pick the same power. Tap a power in a team's tray to give it back; the turn then returns to that team. **Random** (اختيار عشوائي) and **Clear** (إلغاء الاختيار) work on the powers only.
+5. Press **Create Game** (إنشاء اللعبة). It is enabled once both teams have their 3 powers. The game loads the questions and opens the board.
+
+If you go back and choose more categories on page ①, finish the categories again on page ② before the powers page opens. Choosing fewer trims each team's own picks.
 
 Starting a new game replaces any saved match, so export a backup first if you want to keep it (see [Saving, backups and other devices](#saving-backups-and-other-devices)).
 

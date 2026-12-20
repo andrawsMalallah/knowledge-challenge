@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyCategoryPicks, emptyPicks, isDraftComplete, nextBlockPicker, nextPowerPicker, pickPower, randomPowerPicks, removePick,
-  splitIntoBlocks, toggleCategoryPick, type PowerPicks
+  canOpenSetupPage, isEarlierSetupPage, SETUP_PAGES, splitIntoBlocks, toggleCategoryPick, type PowerPicks
 } from '../src/engine/setupDraft.ts';
 import { ALL_POWERS } from '../src/engine/lifelines.ts';
 
@@ -85,4 +85,20 @@ test('a flat list splits into the starter block first, then the other team', () 
   assert.deepEqual(splitIntoBlocks(['c1', 'c2', 'c3', 'c4', 'c5', 'c6'], 'A', 3), { A: ['c1', 'c2', 'c3'], B: ['c4', 'c5', 'c6'] });
   assert.deepEqual(splitIntoBlocks(['c1', 'c2', 'c3', 'c4', 'c5'], 'B', 2), { B: ['c1', 'c2'], A: ['c3', 'c4'] }, 'extras beyond both blocks are dropped');
   assert.deepEqual(splitIntoBlocks(['c1'], 'B', 3), { B: ['c1'], A: [] });
+});
+
+test('setup pages open in order, and powers only once every category is chosen', () => {
+  assert.deepEqual(SETUP_PAGES, ['settings', 'categories', 'powers']);
+  assert.equal(canOpenSetupPage('settings', false), true);
+  assert.equal(canOpenSetupPage('categories', false), true);
+  assert.equal(canOpenSetupPage('powers', false), false);
+  assert.equal(canOpenSetupPage('powers', true), true);
+});
+
+test('the step bar only jumps back to earlier pages, never forward', () => {
+  assert.equal(isEarlierSetupPage('settings', 'powers'), true);
+  assert.equal(isEarlierSetupPage('categories', 'powers'), true);
+  assert.equal(isEarlierSetupPage('powers', 'powers'), false);
+  assert.equal(isEarlierSetupPage('powers', 'settings'), false);
+  assert.equal(isEarlierSetupPage('categories', 'settings'), false);
 });

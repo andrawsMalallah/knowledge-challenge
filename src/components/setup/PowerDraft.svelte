@@ -6,13 +6,13 @@
   import type { Power, TeamId } from '../../types/game';
 
   /** A clicked card always goes to the team whose turn it is; a team's own chips remove its picks. */
-  let { picks, teams, turn, locked, disabled = false, onPick, onRemove }: {
+  let { picks, teams, turn, disabled = false, onPick, onRemove }: {
     picks: PowerPicks; teams: Record<TeamId, { name: string; color: string }>; turn: TeamId | undefined;
-    locked: boolean; disabled?: boolean; onPick: (power: Power) => void; onRemove: (team: TeamId, power: Power) => void;
+    disabled?: boolean; onPick: (power: Power) => void; onRemove: (team: TeamId, power: Power) => void;
   } = $props();
 
   const owners = (power: Power): TeamId[] => TEAM_IDS.filter(team => picks[team].includes(power));
-  const cardDisabled = (power: Power): boolean => disabled || locked || !turn || picks[turn].includes(power);
+  const cardDisabled = (power: Power): boolean => disabled || !turn || picks[turn].includes(power);
 </script>
 
 <section class="power-draft" aria-labelledby="power-draft-title">
@@ -20,12 +20,11 @@
     <h2 id="power-draft-title">القوى الخاصة</h2>
     <p class="muted">كل فريق يختار {formatNumber(POWERS_PER_TEAM)} قوى من {formatNumber(ALL_POWERS.length)}: يختار فريق قواه كلها أولًا، ثم الفريق الآخر. يمكن للفريقين اختيار القوة نفسها.</p>
   </div>
-  {#if locked}<p class="power-draft-locked" role="status">أكملوا اختيار التصنيفات أولًا، ثم يبدأ اختيار القوى.</p>{/if}
 
   <div class="power-trays">
     {#each TEAM_IDS as team}
       {@const teamInfo = teams[team]}
-      <div class="power-tray" class:power-tray-active={turn === team && !locked} style:--team-color={teamInfo.color}>
+      <div class="power-tray" class:power-tray-active={turn === team} style:--team-color={teamInfo.color}>
         <div class="power-tray-header">
           <strong>{teamInfo.name}</strong>
           <span class="power-tray-count">{formatNumber(picks[team].length)} من {formatNumber(POWERS_PER_TEAM)}</span>

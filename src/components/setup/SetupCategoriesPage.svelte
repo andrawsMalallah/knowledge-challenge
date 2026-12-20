@@ -1,0 +1,52 @@
+<script lang="ts">
+  import { TEAM_IDS } from '../../config/gameConfig';
+  import type { CategoryCount } from '../../app/setupController.svelte';
+  import type { CategoryPicks } from '../../engine/setupDraft';
+  import { formatNumber } from '../../services/formatting';
+  import type { CategoryCatalog } from '../../types/catalog';
+  import type { TeamId } from '../../types/game';
+  import CategoryPicker from '../category/CategoryPicker.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import DraftTurnBanner from './DraftTurnBanner.svelte';
+
+  /** Page ②: each team picks its block of categories. Random and clear here touch the categories only. */
+  let {
+    teams, draftTurn, categoryPicks, categoryCount, selectedCategoryIds, playableCategoryCount, categoriesLoading, catalog,
+    usedQuestionIds, tiebreakerCount, busy, onToggleCategory, onRandomize, onClear, onNext, onBack
+  }: {
+    teams: Record<TeamId, { name: string; color: string }>; draftTurn: TeamId | undefined; categoryPicks: CategoryPicks;
+    categoryCount: CategoryCount; selectedCategoryIds: string[]; playableCategoryCount: number; categoriesLoading: boolean;
+    catalog: CategoryCatalog | undefined; usedQuestionIds: string[]; tiebreakerCount: number; busy: boolean;
+    onToggleCategory: (id: string) => void; onRandomize: () => void; onClear: () => void; onNext: () => void; onBack: () => void;
+  } = $props();
+
+  const complete = $derived(selectedCategoryIds.length === categoryCount);
+  /** Colors each selected-category chip by the team that picked it. */
+  const categoryColors = $derived(Object.fromEntries(
+    TEAM_IDS.flatMap(team => categoryPicks[team].map(id => [id, teams[team].color]))));
+  /** Picks are made in blocks, so the banner counts the current team's own block, not the overall total. */
+  const progressLabel = $derived(draftTurn
+    ? `${formatNumber(categoryPicks[draftTurn].length)} من ${formatNumber(categoryCount / 2)} تصنيفات`
+    : `${formatNumber(selectedCategoryIds.length)} تصنيفات`);
+</script>
+
+<DraftTurnBanner page="categories" {complete} teamName={draftTurn ? teams[draftTurn].name : undefined}
+  teamColor={draftTurn ? teams[draftTurn].color : undefined} {progressLabel}/>
+<!-- Same toolbar and short labels as the powers page; each page's buttons act on that page only. -->
+<div class="setup-pick-actions">
+  <ActionButton label="اختيار عشوائي" secondary onclick={onRandomize} disabled={busy || categoriesLoading || playableCategoryCount < categoryCount}/>
+  <ActionButton label="إلغاء الاختيار" secondary onclick={onClear} disabled={busy || categoriesLoading || selectedCategoryIds.length === 0}/>
+</div>
+<div class="category-picker">
+  <h2 class="category-selection-title" aria-live="polite">اختر {formatNumber(categoryCount)} تصنيفات ({formatNumber(selectedCategoryIds.length)} محددة)</h2>
+  {#if !categoriesLoading && playableCategoryCount < categoryCount}<p class="muted" role="status">لا توجد تصنيفات فرعية كافية لاختيار {formatNumber(categoryCount)} تصنيفات.</p>{/if}
+  {#if categoriesLoading}
+    <p>تحميل التصنيفات…</p>
+  {:else if catalog}
+    <CategoryPicker {catalog} selectedIds={selectedCategoryIds} {categoryColors} {usedQuestionIds} {tiebreakerCount} limit={categoryCount} onToggle={onToggleCategory}/>
+  {/if}
+</div>
+<div class="setup-page-actions">
+  <ActionButton label="التالي: اختيار القوى" onclick={onNext} disabled={busy || categoriesLoading || !complete}/>
+  <ActionButton label="رجوع للإعدادات" onclick={onBack} secondary/>
+</div>

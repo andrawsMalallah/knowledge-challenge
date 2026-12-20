@@ -1,15 +1,17 @@
 /**
  * The setup screen: team names/colors, timer and tiebreaker settings, category
- * selection, and creating a new match. Settings are restored from and saved to
+ * selection, the power draft, and creating a new match. It is split into three
+ * pages (settings → categories → powers) so no single page gets long. Settings are restored from and saved to
  * localStorage; the match itself only ever lives in IndexedDB.
  */
 import {
   DEFAULT_CATEGORY_COUNT, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE
 } from '../config/gameConfig';
 import { assignBalancedAvoiding, selectRandomCategoryIds, selectTiebreakersAvoiding } from '../engine/assignment';
+import { tick } from 'svelte';
 import {
-  emptyCategoryPicks, emptyPicks, isDraftComplete, nextBlockPicker, nextPowerPicker, pickPower, randomPowerPicks,
-  removePick, splitIntoBlocks, toggleCategoryPick, type CategoryPicks, type PowerPicks
+  canOpenSetupPage, emptyCategoryPicks, emptyPicks, isDraftComplete, nextBlockPicker, nextPowerPicker, pickPower, randomPowerPicks,
+  removePick, splitIntoBlocks, toggleCategoryPick, type CategoryPicks, type PowerPicks, type SetupPage
 } from '../engine/setupDraft';
 import { opposite } from '../engine/rules';
 import { createTieState } from '../engine/tiebreaker';
@@ -26,11 +28,12 @@ import type { AppState } from './appState.svelte';
 import { errorMessage, type PreparationController } from './preparationController.svelte';
 
 export type CategoryCount = 4 | 6 | 8;
-/** Setup runs in two steps: categories first, then the power draft. */
-export type DraftStep = 'categories' | 'powers' | 'done';
+export type { SetupPage };
 
 export class SetupController {
   readonly palette = TEAM_PALETTE;
+  /** The setup page on screen. Not saved: a new setup always opens on the settings page. */
+  setupPage = $state<SetupPage>('settings');
   teamAName = $state(DEFAULT_TEAM_NAMES.A);
   teamBName = $state(DEFAULT_TEAM_NAMES.B);
   teamAColor = $state(DEFAULT_TEAM_COLORS.A);
@@ -58,7 +61,6 @@ export class SetupController {
   readonly powerStarter = $derived(opposite(this.draftStarter));
   readonly categoriesComplete = $derived(this.selectedCategoryIds.length === this.categoryCount);
   readonly powerTurn = $derived(nextPowerPicker(this.powerPicks, this.powerStarter));
-  readonly draftStep = $derived<DraftStep>(!this.categoriesComplete ? 'categories' : this.powerTurn ? 'powers' : 'done');
 
   constructor(private readonly app: AppState, private readonly preparation: PreparationController) {
     this.restorePreferences();
@@ -114,6 +116,7 @@ export class SetupController {
       this.categoryPicks = emptyCategoryPicks();
       this.powerPicks = emptyPicks();
       this.draftStarter = Math.random() < 0.5 ? 'A' : 'B';
+      this.setupPage = 'settings';
       app.screen = 'setup';
       await this.refreshCategories();
     } catch {
@@ -142,6 +145,20 @@ export class SetupController {
     }
   }
 
+  /** Changing pages never touches the picks, so going back and returning keeps everything chosen so far. */
+  goToSetupPage(page: SetupPage): void {
+    if (!canOpenSetupPage(page, this.categoriesComplete) || page === this.setupPage) return;
+    this.setupPage = page;
+    // An error from the previous page (e.g. a failed random pick) no longer applies here.
+    this.app.error = '';
+    void tick().then(() => {
+      // The new page starts at its top, not at the scroll position of the long category list.
+      window.scrollTo(0, 0);
+      // The pressed Next/Back button is gone, so keyboard and screen-reader focus moves to the new current step instead of the page body.
+      document.querySelector<HTMLElement>('.setup-step-current')?.focus({ preventScroll: true });
+    });
+  }
+
   toggleCategory(id: string): void {
     if (!this.categories.some(category => category.id === id)) return;
     this.categoryPicks = toggleCategoryPick(this.categoryPicks, this.draftStarter, this.categoriesPerTeam, id);
@@ -153,21 +170,30 @@ export class SetupController {
     this.categoryPicks = { A: this.categoryPicks.A.slice(0, count / 2), B: this.categoryPicks.B.slice(0, count / 2) };
   }
 
+  // Each page's random and clear buttons touch only that page's picks: a button should never change a page you can't see.
   randomizeCategories(): void {
     const app = this.app;
     if (this.actionBlocked || this.categoriesLoading) return;
     try {
       this.categoryPicks = splitIntoBlocks(selectRandomCategoryIds(this.categories, this.categoryCount), this.draftStarter, this.categoriesPerTeam);
-      this.powerPicks = randomPowerPicks();
       app.error = '';
     } catch (selectionError) {
       app.error = selectionError instanceof Error ? selectionError.message : 'تعذر اختيار التصنيفات عشوائيًا.';
     }
   }
 
-  clearSelectedCategories(): void {
+  clearCategories(): void {
     if (this.actionBlocked || this.categoriesLoading) return;
     this.categoryPicks = emptyCategoryPicks();
+  }
+
+  randomizePowers(): void {
+    if (this.actionBlocked || !this.categoriesComplete) return;
+    this.powerPicks = randomPowerPicks();
+  }
+
+  clearPowers(): void {
+    if (this.actionBlocked) return;
     this.powerPicks = emptyPicks();
   }
 
