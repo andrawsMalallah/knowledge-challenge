@@ -9,7 +9,7 @@
   <section class="card saved-game-summary" aria-label="اللعبة المحفوظة">
     <h2>اللعبة المحفوظة</h2>
     <p>{savedSummary}</p>
-    <div class="saved-game-delete"><ActionButton label="حذف اللعبة المحفوظة" secondary onclick={onDeleteSaved} disabled={deleteDisabled}/></div>
+    <div class="saved-game-delete"><ActionButton label="حذف اللعبة المحفوظة" danger onclick={onDeleteSaved} disabled={deleteDisabled}/></div>
   </section>
 {/if}
 <section class="hero card">

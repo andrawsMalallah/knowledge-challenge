@@ -79,6 +79,13 @@ button.secondary {
   border: 1px solid #5b5b64;
 }
 
+/* An outline rather than a solid fill: it warns without looking like the main action or a red team's tiles. */
+button.danger {
+  background: var(--color-surface);
+  color: #fca5a5;
+  border: 2px solid #ef4444;
+}
+
 button:disabled {
   opacity: .43;
   cursor: not-allowed;
@@ -315,6 +322,27 @@ input {
 
 .choices button.selected {
   border-color: var(--color-accent);
+}
+
+/* Team buttons are filled with the team's own color; "no one" keeps the plain style above. */
+.choices button.team-choice {
+  background: var(--team-color);
+  border-color: transparent;
+}
+
+.choices button.team-choice.light-team {
+  color: var(--color-page);
+}
+
+/* A white ring marks the picked team, since the accent border is lost against a full-color fill. */
+.choices button.team-choice.selected {
+  border-color: white;
+  box-shadow: 0 0 0 3px white;
+}
+
+.choices .choice-check {
+  margin-inline-end: 8px;
+  font-weight: 800;
 }
 
 footer {
@@ -611,6 +639,13 @@ footer {
 .confirmation-actions button {
   min-width: 0;
   min-height: 48px;
+}
+
+/* Inside the popup the confirm is the main action, so a deleting one is solid red rather than the page's red outline. */
+.confirmation-actions .confirmation-confirm.danger {
+  background: #dc2626;
+  color: white;
+  border: 0;
 }
 
 .confirmation-modal:not([open]) {
@@ -1051,9 +1086,7 @@ footer {
   margin-top: 16px;
 }
 
-.saved-game-delete button.secondary {
-  color: #fca5a5;
-  border-color: #805052;
+.saved-game-delete button.danger {
   padding: 10px 16px;
   min-height: 44px;
 }

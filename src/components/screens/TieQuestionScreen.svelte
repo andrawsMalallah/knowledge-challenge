@@ -28,7 +28,7 @@
   <div class="actions">
     <ActionButton label="إظهار الإجابة" disabled={busy} onclick={onReveal}/>
     <ActionButton label="العودة للاستعداد" secondary onclick={onBackToPreparation}/>
-    <ActionButton label="إنهاء بالتعادل" secondary onclick={onEndAsDraw}/>
+    <ActionButton label="إنهاء بالتعادل" danger onclick={onEndAsDraw}/>
     {#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={onUndo}/>{/if}
   </div>
 </QuestionCard>

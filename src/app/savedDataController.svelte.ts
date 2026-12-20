@@ -42,7 +42,8 @@ export class SavedDataController {
     if (app.screen !== 'home' || app.busy || !await app.requestConfirmation({
       title: 'حذف اللعبة المحفوظة',
       message: 'هل تريد حذف اللعبة المحفوظة وأي تحضير غير مكتمل؟ لا يمكن التراجع عن الحذف. ستبقى أسماء الفرق والإعدادات محفوظة.',
-      confirmLabel: 'حذف اللعبة'
+      confirmLabel: 'حذف اللعبة',
+      danger: true
     })) return;
     app.busy = true;
     app.error = '';

@@ -170,7 +170,8 @@ export class GameActions {
     if (!app.game || app.busy || !await app.requestConfirmation({
       title: 'إنهاء اللعبة',
       message: 'إنهاء اللعبة وحذف تقدمها المحفوظ؟ ستعود إلى الصفحة الرئيسية ولا يمكن متابعة هذه اللعبة.',
-      confirmLabel: 'إنهاء اللعبة'
+      confirmLabel: 'إنهاء اللعبة',
+      danger: true
     })) return;
     app.busy = true;
     app.error = '';

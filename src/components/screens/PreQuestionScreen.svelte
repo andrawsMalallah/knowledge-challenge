@@ -32,6 +32,6 @@
     <ActionButton label="العودة للوحة" secondary onclick={onBackToBoard}/>
     <ActionButton label="إلغاء الاختيار" secondary onclick={onCancelSelection} disabled={busy || stealActive}/>
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
-    <ActionButton label="إنهاء اللعبة" secondary onclick={onEndGame}/>
+    <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
   </div>
 </QuestionCard>

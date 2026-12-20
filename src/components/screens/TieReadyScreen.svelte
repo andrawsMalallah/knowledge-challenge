@@ -22,7 +22,7 @@
   <div class="actions">
     <ActionButton label={tie.pending ? 'متابعة السؤال' : 'السؤال التالي'} onclick={onOpenNext}/>
     {#if canCorrectTieFromReady(tie)}<ActionButton label="تصحيح آخر سؤال فاصل" secondary onclick={onTieUndo}/>{/if}
-    <ActionButton label="إنهاء بالتعادل" secondary onclick={onEndAsDraw}/>
+    <ActionButton label="إنهاء بالتعادل" danger onclick={onEndAsDraw}/>
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
     {#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={onUndo}/>{/if}
   </div>

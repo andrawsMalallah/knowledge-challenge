@@ -25,6 +25,6 @@
     selected={selectedOutcome} onSelect={onSelectOutcome}/>
   <div class="actions">
     <ActionButton label="تأكيد النتيجة" disabled={!selectedOutcome || busy} onclick={onConfirm}/>
-    <ActionButton label="إنهاء بالتعادل" secondary onclick={onEndAsDraw}/>
+    <ActionButton label="إنهاء بالتعادل" danger onclick={onEndAsDraw}/>
   </div>
 </QuestionCard>

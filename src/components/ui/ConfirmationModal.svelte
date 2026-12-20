@@ -43,7 +43,7 @@
     <h2 id={`${id}-title`}>{options.title}</h2>
     <p id={`${id}-message`}>{options.message}</p>
     <div class="confirmation-actions">
-      <button type="button" class="confirmation-confirm" onclick={()=>settle(true)}>{options.confirmLabel ?? 'تأكيد'}</button>
+      <button type="button" class="confirmation-confirm" class:danger={options.danger} onclick={()=>settle(true)}>{options.confirmLabel ?? 'تأكيد'}</button>
       <button type="button" class="secondary confirmation-cancel" bind:this={cancelButton} onclick={dismiss}>{options.cancelLabel ?? 'إلغاء'}</button>
     </div>
   {/if}

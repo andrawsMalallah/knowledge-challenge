@@ -77,5 +77,5 @@
 <div class="actions">
   {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo} disabled={busy}/>{/if}
   <ActionButton label="الرئيسية" secondary onclick={onHome}/>
-  <ActionButton label="إنهاء اللعبة" secondary onclick={onEndGame}/>
+  <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
 </div>
