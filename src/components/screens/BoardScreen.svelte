@@ -1,6 +1,7 @@
 <script lang="ts">
   import { LIGHT_TEAM_COLOR, TEAM_IDS } from '../../config/gameConfig';
   import ActionButton from '../ui/ActionButton.svelte';
+  import ChevronIcon from '../ui/ChevronIcon.svelte';
   import { freezeStatus } from '../../engine/freezeBonus';
   import { ALL_POWERS, available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
   import { tiers } from '../../engine/rules';
@@ -13,6 +14,8 @@
   } = $props();
 
   const turnTeam = $derived(game.teams[game.turn]);
+  /** Mirrors the powers panel's native open state so its arrow can point the right way; starts open. */
+  let powersOpen = $state(true);
   /** The turn team's drafted powers, minus Steal, which is chosen after a tile is selected. Kept in draft-card order. */
   const boardPowers = $derived(ALL_POWERS.filter(power => power !== 'steal' && teamPowers(turnTeam).includes(power)));
 
@@ -61,8 +64,8 @@
     </div>
   {/each}
 </div>
-<details class="card powers" open>
-  <summary>القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></summary>
+<details class="card powers" bind:open={powersOpen}>
+  <summary><ChevronIcon expanded={powersOpen}/>القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></summary>
   <div class="power-grid">
     {#each boardPowers as power}
       <button class:power-active={game.activePower === power} class="power-button" disabled={isPowerDisabled(power)}

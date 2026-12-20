@@ -45,10 +45,10 @@
     <SetupCategoriesPage {teams} {draftTurn} {categoryPicks} {categoryCount} {selectedCategoryIds} {playableCategoryCount}
       {categoriesLoading} {catalog} {usedQuestionIds} {tiebreakerCount} {busy} {onToggleCategory}
       onRandomize={onRandomizeCategories} onClear={onClearCategories}
-      onNext={() => onGoToPage('powers')} onBack={() => onGoToPage('settings')}/>
+      onNext={() => onGoToPage('powers')} onBack={() => onGoToPage('settings')} {onHome}/>
   {:else}
     <SetupPowersPage {teams} {powerTurn} {powerPicks} {categoriesLoading} {busy} {onPickPower} {onRemovePowerPick}
       tiebreakersTooFew={!categoriesLoading && tiebreakerCount < tieLimit * 2}
-      onRandomize={onRandomizePowers} onClear={onClearPowers} {onStart} onBack={() => onGoToPage('categories')}/>
+      onRandomize={onRandomizePowers} onClear={onClearPowers} {onStart} onBack={() => onGoToPage('categories')} {onHome}/>
   {/if}
 </section>

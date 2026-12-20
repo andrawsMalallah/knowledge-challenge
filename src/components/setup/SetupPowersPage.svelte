@@ -9,12 +9,12 @@
 
   /** Page ③: each team drafts its powers, then the game is created. Random and clear here touch the powers only. */
   let {
-    teams, powerTurn, powerPicks, tiebreakersTooFew, categoriesLoading, busy, onPickPower, onRemovePowerPick, onRandomize, onClear, onStart, onBack
+    teams, powerTurn, powerPicks, tiebreakersTooFew, categoriesLoading, busy, onPickPower, onRemovePowerPick, onRandomize, onClear, onStart, onBack, onHome
   }: {
     teams: Record<TeamId, { name: string; color: string }>; powerTurn: TeamId | undefined; powerPicks: PowerPicks;
     tiebreakersTooFew: boolean; categoriesLoading: boolean; busy: boolean;
     onPickPower: (power: Power) => void; onRemovePowerPick: (team: TeamId, power: Power) => void;
-    onRandomize: () => void; onClear: () => void; onStart: () => void; onBack: () => void;
+    onRandomize: () => void; onClear: () => void; onStart: () => void; onBack: () => void; onHome: () => void;
   } = $props();
 
   const totalPicks = $derived(powerPicks.A.length + powerPicks.B.length);
@@ -37,4 +37,5 @@
 <div class="setup-page-actions" bind:this={pageActions}>
   <ActionButton label="إنشاء اللعبة" onclick={onStart} disabled={busy || categoriesLoading || !!powerTurn || tiebreakersTooFew}/>
   <ActionButton label="رجوع للتصنيفات" onclick={onBack} secondary/>
+  <ActionButton label="الرئيسية" onclick={onHome} secondary/>
 </div>

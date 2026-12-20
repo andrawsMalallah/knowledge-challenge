@@ -1,9 +1,15 @@
 <script lang="ts">
   import { TEAM_IDS } from '../../config/gameConfig';
   import { opposite } from '../../engine/rules';
+  import { tieStarter } from '../../engine/tiebreaker';
   import type { Outcome, Session, TeamId, TieBreakerState } from '../../types/game';
 
   let { game }: { game: Session } = $props();
+
+  /** The team whose attempt is next glows like the board's turn team, but only while the shootout is being played:
+      not on the result screen after it ended or after a draw was called. */
+  const turnTeam = $derived(game.tie && game.phase.startsWith('tie-') && game.tie.status !== 'finished' && !game.tie.earlyDraw
+    ? tieStarter(game.tie) : undefined);
 
   /** Attempts alternate from the first team, so even indexes belong to `tie.first`. */
   function attemptResults(tie: TieBreakerState, team: TeamId): Outcome[] {
@@ -26,7 +32,8 @@
   <section class="shootout-scoreboard" aria-label="نتيجة الجولة الفاصلة" aria-live="polite">
     {#each TEAM_IDS as team}
       {@const results = attemptResults(game.tie, team)}
-      <div class="shootout-team" style:--team-color={game.teams[team].color}>
+      <div class="shootout-team" class:shootout-team-turn={turnTeam === team} style:--team-color={game.teams[team].color}
+        aria-current={turnTeam === team ? 'true' : undefined}>
         <strong>{game.teams[team].name}: <bdi>{results.filter(answer => answer === team).length}</bdi></strong>
         <div class="shootout-attempts">
           {#each Array(game.tieLimit) as _attempt, index}
@@ -51,9 +58,17 @@
   .shootout-team {
     min-width: 0;
     background: var(--color-surface);
-    box-shadow: inset 0 4px 0 var(--team-color);
+    /* 3px top stripe, as on the board's score cards, so the shared turn-glow animation below lines up with it. */
+    box-shadow: inset 0 3px 0 var(--team-color);
     border-radius: var(--radius-md);
     padding: 14px;
+  }
+
+  /* Same pulsing glow as the board's .team-turn; turn-glow is the global keyframes in global.css. */
+  .shootout-team-turn {
+    box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
+      0 0 32px -6px color-mix(in srgb, var(--team-color) 80%, #ffffff00);
+    animation: turn-glow 2.6s ease-in-out infinite;
   }
 
   .shootout-attempts {

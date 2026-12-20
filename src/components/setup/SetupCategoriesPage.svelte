@@ -13,12 +13,12 @@
   /** Page ②: each team picks its block of categories. Random and clear here touch the categories only. */
   let {
     teams, draftTurn, categoryPicks, categoryCount, selectedCategoryIds, playableCategoryCount, categoriesLoading, catalog,
-    usedQuestionIds, tiebreakerCount, busy, onToggleCategory, onRandomize, onClear, onNext, onBack
+    usedQuestionIds, tiebreakerCount, busy, onToggleCategory, onRandomize, onClear, onNext, onBack, onHome
   }: {
     teams: Record<TeamId, { name: string; color: string }>; draftTurn: TeamId | undefined; categoryPicks: CategoryPicks;
     categoryCount: CategoryCount; selectedCategoryIds: string[]; playableCategoryCount: number; categoriesLoading: boolean;
     catalog: CategoryCatalog | undefined; usedQuestionIds: string[]; tiebreakerCount: number; busy: boolean;
-    onToggleCategory: (id: string) => void; onRandomize: () => void; onClear: () => void; onNext: () => void; onBack: () => void;
+    onToggleCategory: (id: string) => void; onRandomize: () => void; onClear: () => void; onNext: () => void; onBack: () => void; onHome: () => void;
   } = $props();
 
   const complete = $derived(selectedCategoryIds.length === categoryCount);
@@ -55,4 +55,5 @@
 <div class="setup-page-actions" bind:this={pageActions}>
   <ActionButton label="التالي: اختيار القوى" onclick={onNext} disabled={busy || categoriesLoading || !complete}/>
   <ActionButton label="رجوع للإعدادات" onclick={onBack} secondary/>
+  <ActionButton label="الرئيسية" onclick={onHome} secondary/>
 </div>

@@ -5,7 +5,7 @@
   import ShootoutScoreboard from '../game/ShootoutScoreboard.svelte';
   import { canCorrectTieFromResult } from '../../engine/sessionQueries';
   import { formatNumber } from '../../services/formatting';
-  import type { Session, Team } from '../../types/game';
+  import type { Session } from '../../types/game';
 
   let { game, onNewGame, onResumeEarlyDraw, onTieUndo, onUndo, onHome }: {
     game: Session; onNewGame: () => void; onResumeEarlyDraw: () => void; onTieUndo: () => void; onUndo: () => void; onHome: () => void;
@@ -13,11 +13,6 @@
 
   // A draw has no winner; the fallback only keeps the template type-safe.
   const winner = $derived(game.teams[game.result === 'neither' ? 'A' : game.result ?? 'A']);
-
-  function teamStatus(team: Team): string {
-    if (game.result === team.id) return 'الفائز';
-    return game.result === 'neither' ? 'تعادل' : 'النتيجة';
-  }
 </script>
 
 <QuestionCard eyebrow="النتيجة النهائية" extraClass="final-result">
@@ -26,7 +21,10 @@
     {#each TEAM_IDS as teamId}
       {@const team = game.teams[teamId]}
       <div class="result-team-card" class:winner={game.result === team.id} style:--team-color={team.color}>
-        <span class="result-team-status">{teamStatus(team)}</span>
+        <!-- Only the winner gets a badge (user decision). The other card keeps an invisible one so both cards'
+             names and scores stay on the same line. -->
+        {#if game.result === team.id}<span class="result-team-status">الفائز</span>
+        {:else}<span class="result-team-status result-team-status-hidden" aria-hidden="true">الفائز</span>{/if}
         <span class="result-team-name">{team.name}</span>
         <strong class="result-team-score"><bdi>{formatNumber(team.score)}</bdi></strong>
         <span class="result-points-label">نقطة</span>

@@ -9,6 +9,8 @@ dist/
 .local-backups/
 # Plans, design notes and generated reports stay on this computer only (user decision).
 /docs/
+# Mockups and progress notes from design sessions, kept local like /docs/.
+/.superpowers/
 *.log
 
 /.generated/

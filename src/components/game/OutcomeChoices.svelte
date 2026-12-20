@@ -27,7 +27,7 @@
   } = $props();
 </script>
 
-<div class="choices">
+<div class="choices outcome-choices">
   {#each options as option}
     {@const isSelected = selected === option.id}
     <button class:selected={isSelected} class:team-choice={!!option.teamColor} class:light-team={option.teamColor === LIGHT_TEAM_COLOR}

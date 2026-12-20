@@ -89,7 +89,7 @@
   <TieReadyScreen {game} tie={game.tie} onOpenNext={() => actions.openNextTieQuestion()} {onTieUndo} {onEndAsDraw} {onHome} {onUndo}/>
 {:else if app.screen === 'tie-question' && game?.tie}
   <TieQuestionScreen {game} tie={game.tie} busy={app.busy} {onToggleTimer} {onMediaOpenChange}
-    onReveal={() => actions.revealTieAnswer()} onBackToPreparation={() => actions.leaveTieQuestion()} {onEndAsDraw} {onUndo}/>
+    onReveal={() => actions.revealTieAnswer()} onBackToPreparation={() => actions.leaveTieQuestion()}/>
 {:else if app.screen === 'tie-scoring' && game?.tie}
   <TieScoringScreen {game} tie={game.tie} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome}
     onConfirm={() => actions.confirmTieOutcome()} {onEndAsDraw}/>
