@@ -132,3 +132,19 @@ test('Steal needs the stealing team to have drafted it', () => {
   const withSteal: Session = { ...selected, teams: { ...selected.teams, B: { ...selected.teams.B, powers: ['steal', 'gift', 'lockout'] } } };
   assert.equal(available(withSteal, 'steal', 'B'), true);
 });
+
+// ---- Bug A2: opening a correction while a power is selected on the board -----------
+
+test('A correction cannot start while a power is selected, so a selected Gift never costs 200', () => {
+  // A scored question on team A's tile leaves team B on turn with its Gift still unused.
+  const scored = confirmScoring({ ...scoringSession('A', 600), activePower: undefined, activePowerTeam: undefined }, 'A');
+  const withGift: Session = { ...scored, teams: { ...scored.teams, B: { ...scored.teams.B, used: [] } },
+    tiles: [...scored.tiles, { question: { ...scored.tiles[0].question, id: 'normal/general/mixed/3' }, owner: 'B', completed: false }] };
+  const giftSelected = togglePower(withGift, 'gift', 'B');
+  assert.equal(giftSelected.teams.A.score, withGift.teams.A.score + 200);
+  assert.throws(() => beginCorrection(giftSelected), /ألغِ القوة/);
+  // With the power cancelled first, the correction runs and the scores are untouched.
+  const cancelled = togglePower(giftSelected, 'gift', 'B');
+  assert.deepEqual(cancelled.teams.A.score, withGift.teams.A.score);
+  assert.equal(beginCorrection(cancelled).phase, 'correction');
+});

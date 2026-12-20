@@ -21,7 +21,8 @@
   }
 </script>
 
-{#if game.tie?.format === 'shootout' && (game.phase.startsWith('tie-') || game.tie.status === 'finished')}
+<!-- Also on the result of a draw called mid-shootout, so the attempts played so far stay visible. -->
+{#if game.tie?.format === 'shootout' && (game.phase.startsWith('tie-') || game.tie.status === 'finished' || game.tie.earlyDraw)}
   <section class="shootout-scoreboard" aria-label="نتيجة الجولة الفاصلة" aria-live="polite">
     {#each TEAM_IDS as team}
       {@const results = attemptResults(game.tie, team)}
@@ -50,8 +51,8 @@
   .shootout-team {
     min-width: 0;
     background: var(--color-surface);
-    border-top: 4px solid var(--team-color);
-    border-radius: 12px;
+    box-shadow: inset 0 4px 0 var(--team-color);
+    border-radius: var(--radius-md);
     padding: 14px;
   }
 
@@ -68,18 +69,19 @@
     place-items: center;
     width: 30px;
     height: 30px;
-    border: 1px solid #94a3b8;
+    border: 1px solid var(--color-text-muted);
     border-radius: 50%;
     color: var(--color-text-soft);
   }
 
   .shootout-attempts .scored {
-    color: #86efac;
-    border-color: #86efac;
+    color: var(--color-success);
+    border-color: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 15%, transparent);
   }
 
   .shootout-attempts .missed {
-    color: #fca5a5;
-    border-color: #fca5a5;
+    color: var(--color-danger);
+    border-color: var(--color-danger);
   }
 </style>

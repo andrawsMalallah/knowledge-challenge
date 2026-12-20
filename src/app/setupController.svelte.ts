@@ -15,13 +15,14 @@ import {
   removePick, splitIntoBlocks, toggleCategoryPick, type CategoryPicks, type PowerPicks, type SetupPage
 } from '../engine/setupDraft';
 import { opposite } from '../engine/rules';
+import { isPlayableMatch } from '../engine/sessionQueries';
 import { createTieState } from '../engine/tiebreaker';
 import { playableCategories } from '../services/categoryCatalog';
 import { formatNumber } from '../services/formatting';
 import { loadCategoryCatalog, loadSelectedQuestions, loadTiebreakerQuestions } from '../services/questionBank';
 import { resetQuestionPools } from '../services/questionHistory.mjs';
 import { loadSetupPreferences, saveSetupPreferences } from '../services/settings';
-import { deleteSavedGames, readQuestionHistory, savePreparationWithQuestionHistory } from '../services/storage';
+import { deleteSavedGames, readQuestionHistory, readSession, savePreparationWithQuestionHistory } from '../services/storage';
 import { hasGameControl } from '../services/tabControl';
 import type { CategoryCatalog } from '../types/catalog';
 import type { Category, Power, Session, TeamId } from '../types/game';
@@ -106,6 +107,27 @@ export class SetupController {
   async startNewSetup(): Promise<void> {
     const app = this.app;
     if (this.actionBlocked) return;
+    // Starting over deletes the saved match, so a match that can still be played needs a yes first.
+    // A finished match (but not a draw called mid-tiebreaker, which can be resumed) is replaced silently.
+    // On Home the save is read here rather than trusting the summary, which may not have loaded yet;
+    // a save that can't be read is never deleted without asking.
+    let unfinishedMatch: boolean;
+    if (app.screen === 'home') {
+      try {
+        const saved = await readSession();
+        unfinishedMatch = !!saved && isPlayableMatch(saved);
+      } catch {
+        unfinishedMatch = true;
+      }
+    } else {
+      unfinishedMatch = !!app.game && isPlayableMatch(app.game);
+    }
+    if (unfinishedMatch && !await app.requestConfirmation({
+      title: 'لعبة جديدة',
+      message: 'بدء لعبة جديدة يحذف اللعبة المحفوظة ولا يمكن متابعتها بعد ذلك. هل تريد المتابعة؟',
+      confirmLabel: 'حذف وبدء لعبة جديدة',
+      danger: true
+    })) return;
     app.busy = true;
     app.error = '';
     try {

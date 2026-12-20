@@ -7,6 +7,7 @@
   import BoardScreen from '../screens/BoardScreen.svelte';
   import CorrectionScreen from '../screens/CorrectionScreen.svelte';
   import HomeScreen from '../screens/HomeScreen.svelte';
+  import HowToPlayScreen from '../screens/HowToPlayScreen.svelte';
   import PreQuestionScreen from '../screens/PreQuestionScreen.svelte';
   import QuestionScreen from '../screens/QuestionScreen.svelte';
   import ResultScreen from '../screens/ResultScreen.svelte';
@@ -33,11 +34,23 @@
   const onEndAsDraw = () => actions.endTiebreakerAsDraw();
   const onUndo = () => actions.requestRegularCorrection();
   const onTieUndo = () => actions.requestTieCorrection();
+  // The guide is reached only from Home and goes back there; it never touches the saved match.
+  function openHowToPlay(): void {
+    app.screen = 'how-to-play';
+    window.scrollTo(0, 0);
+  }
+  function leaveHowToPlay(): void {
+    app.screen = 'home';
+    window.scrollTo(0, 0);
+  }
 </script>
 
 {#if app.screen === 'home'}
-  <HomeScreen savedSummary={app.savedSummary} deleteDisabled={app.busy || app.confirmationPending}
-    onNewGame={() => setup.startNewSetup()} onResume={() => actions.resumeSavedGame()} onDeleteSaved={() => savedData.deleteSavedGame()}/>
+  <HomeScreen savedSummary={app.savedSummary} savedProgress={app.savedProgress} deleteDisabled={app.busy || app.confirmationPending}
+    onNewGame={() => setup.startNewSetup()} onResume={() => actions.resumeSavedGame()} onDeleteSaved={() => savedData.deleteSavedGame()}
+    onHowToPlay={() => openHowToPlay()}/>
+{:else if app.screen === 'how-to-play'}
+  <HowToPlayScreen onBack={() => leaveHowToPlay()}/>
 {:else if app.screen === 'setup'}
   <SetupScreen bind:teamAName={setup.teamAName} bind:teamBName={setup.teamBName} bind:teamAColor={setup.teamAColor}
     bind:teamBColor={setup.teamBColor} bind:tieLimit={setup.tieLimit} bind:timerEnabled={setup.timerEnabled}
@@ -67,7 +80,7 @@
   <ScoringScreen {game} {active} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome} {onMediaOpenChange}
     onConfirm={() => actions.confirmOutcome()}/>
 {:else if app.screen === 'tie-intro' && game?.tie}
-  <TieIntroScreen {game} tie={game.tie} onBegin={() => actions.beginTiebreaker()} {onEndAsDraw} {onUndo}/>
+  <TieIntroScreen {game} tie={game.tie} onBegin={() => actions.beginTiebreaker()} {onEndAsDraw} {onUndo} {onHome}/>
 {:else if app.screen === 'tie-ready' && game?.tie}
   <TieReadyScreen {game} tie={game.tie} onOpenNext={() => actions.openNextTieQuestion()} {onTieUndo} {onEndAsDraw} {onHome} {onUndo}/>
 {:else if app.screen === 'tie-question' && game?.tie}

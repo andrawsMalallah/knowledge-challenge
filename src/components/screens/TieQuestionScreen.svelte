@@ -17,18 +17,19 @@
 </script>
 
 <QuestionCard eyebrow={`السؤال الفاصل ${formatNumber(tie.confirmed.length + 1)} من ${formatNumber(tie.questions.length)}`}>
+  {#snippet beforeEyebrow()}
+    <QuestionTeams teams={game.teams} owner={tieStarter(tie)} ownerLabel="صاحب المحاولة"
+      timer={game.timerEnabled ? game.timer : undefined} showAnswerTurn/>
+  {/snippet}
   <h1>{currentQuestion?.question}</h1>
   <LegacyQuestionImage question={currentQuestion} onOpenChange={onMediaOpenChange}/>
-  <QuestionTeams teams={game.teams} owner={tieStarter(tie)} ownerLabel="صاحب المحاولة"
-    timer={game.timerEnabled ? game.timer : undefined} showAnswerTurn/>
   {#if game.timerEnabled && game.timer}
-    <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}
-      primaryLabel={game.activePower === 'steal' ? 'وقت الفريق الخاطف' : 'وقت الإجابة الأساسي'}/>
+    <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}/>
   {/if}
-  <div class="actions">
+  <div class="actions question-actions">
     <ActionButton label="إظهار الإجابة" disabled={busy} onclick={onReveal}/>
     <ActionButton label="العودة للاستعداد" secondary onclick={onBackToPreparation}/>
-    <ActionButton label="إنهاء بالتعادل" danger onclick={onEndAsDraw}/>
-    {#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={onUndo}/>{/if}
+    {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo}/>{/if}
+    <ActionButton label="إنهاء بالتعادل" secondary onclick={onEndAsDraw}/>
   </div>
 </QuestionCard>

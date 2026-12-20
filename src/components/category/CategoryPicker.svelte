@@ -3,8 +3,8 @@
   import { searchCatalog } from '../../services/categoryCatalog';
   import CategoryBranch from './CategoryBranch.svelte';
   import CategoryLeaf from './CategoryLeaf.svelte';
-  let { catalog, selectedIds, categoryColors = {}, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
-    catalog: CategoryCatalog; selectedIds: string[]; categoryColors?: Record<string, string>; usedQuestionIds: string[];
+  let { catalog, selectedIds, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
+    catalog: CategoryCatalog; selectedIds: string[]; usedQuestionIds: string[];
     tiebreakerCount: number; limit: number;
     onToggle: (id: string) => void;
   } = $props();
@@ -28,7 +28,6 @@
     return children;
   });
   const results=$derived(searchCatalog(catalog,search));
-  const selected=$derived(catalog.nodes.filter(node=>node.kind==='topic' && node.isPlayable && selectedIds.includes(node.id)));
   /** Unused questions left per subcategory, shown next to each name. Used IDs look like normal/<category>/<subcategory>/<n>. */
   const remainingQuestionsById=$derived.by(()=>{
     const usedCounts=new Map<string,number>();
@@ -48,12 +47,6 @@
   {#if !catalog.roots.length}<p class="catalog-empty" role="status">لا توجد تصنيفات حاليًا. أضف التصنيفات الرئيسية والفرعية إلى فهرس التصنيفات لتظهر هنا.</p>{:else}
   <label class="catalog-search">البحث في التصنيفات<input type="search" bind:value={query} placeholder="ابحث عن تصنيف" autocomplete="off"/></label>
   <p class="muted">وسّع الأقسام لاستكشاف التصنيفات، أو ابحث عن تصنيفك المفضل.</p>
-  {#if selected.length}
-    <div class="selected-categories" aria-label="التصنيفات المحددة">
-      {#each selected as node (node.id)}<button type="button" class="secondary" class:team-picked={!!categoryColors[node.id]}
-        style:--team-color={categoryColors[node.id]} aria-label={`إزالة ${node.name}`} onclick={()=>onToggle(node.id)}><bdi dir="auto">{node.name}</bdi> ×</button>{/each}
-    </div>
-  {/if}
   {#if search.trim()}
     <p role="status">نتائج البحث: <bdi>{results.length}</bdi></p>
     <div class="catalog-results category-options">
@@ -98,8 +91,8 @@
 
   .tiebreaker-summary p {
     margin: 6px 0 0;
-    color: #b0b0bb;
-    font-size: .85rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
     line-height: 1.8;
   }
 </style>

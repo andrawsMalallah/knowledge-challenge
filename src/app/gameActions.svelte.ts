@@ -6,7 +6,7 @@ import { beginCorrection, cancelCorrection, confirmCorrection, confirmScoring, s
 import { openSelectedQuestion, showAnswer } from '../engine/lifecycle';
 import { cancelSelection, selectOwnTile, togglePower } from '../engine/lifelines';
 import {
-  beginTie, beginTieCorrection, cancelTieCorrection, confirmTieAnswer, confirmTieCorrection, openTieQuestion,
+  beginTie, beginTieCorrection, cancelTieCorrection, confirmTieAnswer, confirmTieCorrection, endTieAsDraw, openTieQuestion,
   resumeEarlyDraw, returnToTiePreparation, revealTieAnswer, setTieCorrection, tieQuestion
 } from '../engine/tiebreaker';
 import { pauseQuestionTimer, restorePausedSession, withTimerCheckpoint } from '../engine/timerSession';
@@ -164,7 +164,7 @@ export class GameActions {
 
   // ---- Leaving and resuming ------------------------------------------------------
 
-  /** Every "End" action, including "End in draw": deletes the game after a warning. */
+  /** Every "End game" action: deletes the game after a warning. */
   async endGameEarly(): Promise<void> {
     const app = this.app;
     if (!app.game || app.busy || !await app.requestConfirmation({
@@ -254,8 +254,13 @@ export class GameActions {
     })) await this.applyTieTransition(returnToTiePreparation);
   }
 
+  /** Ends the match as a draw. The match stays saved, so the result screen can resume the tiebreaker. */
   async endTiebreakerAsDraw(): Promise<void> {
-    await this.endGameEarly();
+    if (await this.app.requestConfirmation({
+      title: 'إنهاء بالتعادل',
+      message: 'إيقاف الجولة الفاصلة وإعلان التعادل؟ تبقى اللعبة محفوظة ويمكن متابعة الجولة الفاصلة لاحقًا من شاشة النتيجة.',
+      confirmLabel: 'إعلان التعادل'
+    })) await this.applyTieTransition(endTieAsDraw);
   }
 
   async requestTieCorrection(): Promise<void> {

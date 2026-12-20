@@ -27,9 +27,10 @@ export class SavedDataController {
     $effect(() => {
       if (app.screen !== 'home' || app.controlState !== 'owner') return;
       void Promise.all([readSession(), readQuestionHistory()]).then(([saved, history]) => {
-        app.savedSummary = saved
-          ? `${teamsLabel(saved)} · ${formatNumber(saved.tiles.filter(tile => tile.completed).length)} / ${formatNumber(saved.tiles.length)}`
-          : '';
+        app.savedSummary = saved ? teamsLabel(saved) : '';
+        app.savedProgress = saved
+          ? { completed: saved.tiles.filter(tile => tile.completed).length, total: saved.tiles.length }
+          : undefined;
         app.setUsedQuestions(history.used);
       }).catch(() => {
         app.error = 'تعذر قراءة اللعبة المحفوظة؛ لن يتم حذفها. استخدم إعادة المحاولة أو استورد نسخة احتياطية.';
@@ -51,6 +52,7 @@ export class SavedDataController {
       await deleteSavedGames();
       app.game = null;
       app.savedSummary = '';
+      app.savedProgress = undefined;
       app.preparationAvailable = false;
       app.selectedOutcome = undefined;
     } catch {

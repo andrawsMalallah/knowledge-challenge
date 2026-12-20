@@ -59,6 +59,9 @@ export function confirmScoring(game: Session, outcome: Outcome, random: () => nu
 export function beginCorrection(game: Session): Session {
   if (game.correction || !game.lastRecord || !['board', 'result', 'tie-intro', 'tie-ready', 'tie-question', 'tie-scoring'].includes(game.phase))
     throw new Error('لا توجد نتيجة أخيرة قابلة للتصحيح');
+  // A power selected on the board is not in the snapshot's last record: undoing now would
+  // drop the Gift's provisional +200 from the scores while the Gift stays selected.
+  if (game.activePower) throw new Error('ألغِ القوة المختارة أولًا ثم صحّح النتيجة');
   const paused = pauseQuestionTimer(game);
   const original = snapshot(paused);
   return { ...paused, phase: 'correction', correction: { original, selected: game.lastRecord.outcome } };

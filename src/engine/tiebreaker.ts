@@ -104,9 +104,24 @@ export function confirmTieAnswer(game: Session, outcome: Outcome): Session {
   };
 }
 
+/**
+ * The host stops the tiebreaker and calls the match a draw. The match stays saved,
+ * so "متابعة الجولة الفاصلة" on the result screen can pick it up again. An open
+ * question is parked on the pending attempt with its time paused, as when leaving it.
+ */
+export function endTieAsDraw(game: Session): Session {
+  if (!game.tie || !['tie-intro', 'tie-ready', 'tie-question', 'tie-scoring'].includes(game.phase)) throw new Error('لا توجد جولة فاصلة جارية');
+  const pending = game.tie.pending && { ...game.tie.pending, timer: game.timer ? { ...game.timer, paused: true } : game.tie.pending.timer };
+  // A draw on the intro keeps the intro status, so resuming still draws the starting team at random (beginTie).
+  const status = game.phase === 'tie-intro' ? 'intro' : 'ready';
+  return { ...game, phase: 'result', result: 'neither', timer: undefined, tie: { ...game.tie, pending, status, earlyDraw: true } };
+}
+
 export function resumeEarlyDraw(game: Session): Session {
   if (game.phase !== 'result' || !game.tie?.earlyDraw) throw new Error('لا توجد جولة فاصلة قابلة للاستئناف');
-  return { ...game, phase: 'tie-ready', result: undefined, tie: { ...game.tie, earlyDraw: false, status: 'ready' } };
+  const fromIntro = game.tie.status === 'intro';
+  return { ...game, phase: fromIntro ? 'tie-intro' : 'tie-ready', result: undefined,
+    tie: { ...game.tie, earlyDraw: false, status: fromIntro ? 'intro' : 'ready' } };
 }
 
 /** Reopen the latest tiebreaker result; the original state is kept so the edit can be canceled. */

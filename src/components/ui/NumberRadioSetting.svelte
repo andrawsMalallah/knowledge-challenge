@@ -11,7 +11,7 @@
   <div class="number-radio-options" role="radiogroup" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
     {#each options as option}
       <label class="number-radio" class:selected={value===option}>
-        <input type="radio" name={id} value={option} bind:group={value} aria-label={optionLabel(option)}/>
+        <input type="radio" name={id} value={option} bind:group={value}/>
         <span>{optionLabel(option)}</span>
       </label>
     {/each}

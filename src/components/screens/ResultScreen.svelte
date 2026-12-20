@@ -35,10 +35,15 @@
   </div>
   <ShootoutScoreboard {game}/>
   <div class="actions result-actions">
-    <ActionButton label="لعبة جديدة" onclick={onNewGame}/>
-    {#if game.tie?.earlyDraw}<ActionButton label="متابعة الجولة الفاصلة" onclick={onResumeEarlyDraw}/>{/if}
-    {#if canCorrectTieFromResult(game.tie)}<ActionButton label="تصحيح آخر سؤال فاصل" secondary onclick={onTieUndo}/>{/if}
-    {#if game.lastRecord}<ActionButton label="تصحيح آخر سؤال عادي" secondary onclick={onUndo}/>{/if}
+    <!-- A draw called mid-tiebreaker can still be played out, so resuming it is the main action there. -->
+    {#if game.tie?.earlyDraw}
+      <ActionButton label="متابعة الجولة الفاصلة" onclick={onResumeEarlyDraw}/>
+      <ActionButton label="لعبة جديدة" secondary onclick={onNewGame}/>
+    {:else}
+      <ActionButton label="لعبة جديدة" onclick={onNewGame}/>
+    {/if}
+    {#if canCorrectTieFromResult(game.tie)}<ActionButton label="تراجع عن آخر نتيجة فاصلة" secondary onclick={onTieUndo}/>{/if}
+    {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo}/>{/if}
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   </div>
 </QuestionCard>

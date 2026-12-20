@@ -20,6 +20,11 @@ export function canCorrectTieFromResult(tie: TieBreakerState | undefined): boole
   return !!tie && !!tie.confirmed.length && tie.correctionEligible !== false && !tie.earlyDraw;
 }
 
+/** A saved match that can still be played: anything but a final result, except a draw called mid-tiebreaker, which can be resumed. */
+export function isPlayableMatch(game: Session): boolean {
+  return game.phase !== 'result' || !!game.tie?.earlyDraw;
+}
+
 /** Whether the other team gets its 15-second chance after the main time runs out. */
 export function allowsReboundPhase(game: Session, screen: string): boolean {
   // Shootout attempts belong to one team only.

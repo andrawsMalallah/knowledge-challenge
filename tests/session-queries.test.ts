@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Session, TieBreakerState } from '../src/types/game.ts';
 import {
-  allowsReboundPhase, canCorrectTieFromReady, canCorrectTieFromResult, categoryName, firstResponder
+  allowsReboundPhase, canCorrectTieFromReady, canCorrectTieFromResult, categoryName, firstResponder, isPlayableMatch
 } from '../src/engine/sessionQueries.ts';
 
 function tie(overrides: Partial<TieBreakerState>): TieBreakerState {
@@ -53,4 +53,12 @@ test('the 15-second rebound runs except under Lock out and in shootout attempts'
   assert.equal(allowsReboundPhase(game({ activePower: 'lockout', activePowerTeam: 'A' }), 'question'), false);
   assert.equal(allowsReboundPhase(game({ tie: tie({}) }), 'tie-question'), false);
   assert.equal(allowsReboundPhase(game({ tie: tie({ format: undefined }) }), 'tie-question'), true);
+});
+
+test('a saved match can still be played unless it ended with a result, an early draw excepted', () => {
+  assert.equal(isPlayableMatch({ phase: 'board' } as Session), true);
+  assert.equal(isPlayableMatch({ phase: 'tie-ready' } as Session), true);
+  assert.equal(isPlayableMatch({ phase: 'result', tie: tie({}) } as Session), false);
+  assert.equal(isPlayableMatch({ phase: 'result', tie: tie({ earlyDraw: true }) } as Session), true);
+  assert.equal(isPlayableMatch({ phase: 'result' } as Session), false);
 });

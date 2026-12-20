@@ -1,4 +1,22 @@
 /* ==========================================================================
+   تحدي المعرفة — one stylesheet for the whole game.
+
+   Look: a game-show stage at night. A charcoal grey room lit from above, gold for
+   every main action, and team colours that glow on the board. The memorable
+   piece is the board itself: glossy, raised question tiles and lit score
+   panels. Everything around them stays quiet.
+
+   Rules for editing:
+   - Colours, sizes, radii and shadows come from the tokens below; add a token
+     before adding a one-off value.
+   - Six text sizes (--text-xs … --text-display) and three breakpoints:
+     430px (small phones), 600px (phones) and 900px (desktop).
+   - Motion answers the host's actions (pressing, revealing, confirming); the
+     only ambient motion is the turn team's glow, and both stop under
+     prefers-reduced-motion.
+   ========================================================================== */
+
+/* ==========================================================================
    Fonts
    ========================================================================== */
 
@@ -17,38 +35,105 @@
 }
 
 /* ==========================================================================
-   Base elements
+   Design tokens
    ========================================================================== */
 
 :root {
-  /* Shared colors; components reference these names instead of hex codes. */
-  /* page background */
+  /* ---- Stage colours: charcoal grey room, raised panels ---- */
+  /* page background (also the browser theme colour in index.html) */
   --color-page: #121316;
+  /* the stage light behind the page */
+  --color-page-glow: #2c2c32;
   /* cards and panels */
   --color-card: #1f1f23;
   /* raised controls: secondary buttons, inputs, answer boxes */
   --color-surface: #292a2d;
-  /* brand amber: primary buttons, focus rings, selection */
-  --color-accent: #f59e0b;
-  /* dark amber fill behind selected items */
-  --color-accent-tint: #4a381b;
-  /* borders on selectable options */
-  --color-border-strong: #52525b;
-  /* secondary text and counts */
-  --color-text-soft: #cbd5e1;
-  /* emphasized headings */
-  --color-text-bright: #f8fafc;
-  /* finished steps and completed drafts */
-  --color-success: #4ade80;
-  /* quiet borders on setup cards and power trays */
+  /* a control under the pointer, or a panel inside a raised panel */
+  --color-surface-raised: #35363b;
+  /* sunken slots: played tiles, progress tracks, timer track */
+  --color-sunken: #18181b;
+  /* quiet borders on cards and trays */
   --color-border-subtle: #3a3a42;
+  /* borders on selectable options and secondary buttons */
+  --color-border-strong: #52525b;
+
+  /* ---- Text ---- */
+  --color-text: #f5f5f5;
+  /* emphasized headings */
+  --color-text-bright: #ffffff;
+  /* secondary text and counts (AA on every surface) */
+  --color-text-soft: #d4d4d8;
+  /* hints and labels; 6:1 on --color-surface */
+  --color-text-muted: #a8a8b3;
+
+  /* ---- Gold: primary buttons, focus rings, selection ----
+     Matte on purpose (user decision): solid fills, no gradients or gold glows. */
+  --color-accent: #e5a00d;
+  --color-accent-light: #fcd34d;
+  --color-accent-deep: #b45309;
+  /* dark gold fill behind selected items */
+  --color-accent-tint: #3b2f16;
+  /* the thin pressed edge under gold buttons */
+  --edge-accent: 0 2px 0 var(--color-accent-deep);
+  /* text on gold */
+  --color-on-accent: #1a1204;
+
+  /* ---- States ---- */
+  /* finished steps, completed drafts, scored attempts */
+  --color-success: #4ade80;
+  /* danger text and outlines */
+  --color-danger: #f87171;
+  /* the solid red of a confirmed delete */
+  --color-danger-strong: #dc2626;
+  /* error banners */
+  --color-danger-surface: #401e1e;
+  --color-danger-text: #fecaca;
+  /* the other team's 15-second chance */
+  --color-steal: #fb923c;
+  /* a paused timer */
+  --color-paused: #a1a1aa;
   /* freeze bonus: progress under the scores and the frozen question's reveal */
   --color-ice: #7dd3fc;
-  font-family: 'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;
-  color: #f5f5f5;
+  --color-ice-text: #e0f2fe;
+
+  /* ---- Type scale (6 steps) ---- */
+  --text-xs: .8rem;
+  --text-sm: .9rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-display: clamp(2.1rem, 6.5vw, 3.4rem);
+
+  /* ---- Shape ---- */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* ---- Depth ---- */
+  /* cards and the setup's main category groups: lit slightly from the top */
+  --background-card: linear-gradient(180deg, #27272c 0%, var(--color-card) 60%);
+  --shadow-card: 0 1px 0 #ffffff0d inset, 0 24px 48px -28px #000000cc;
+  --shadow-float: 0 18px 50px #000000a6;
+  --highlight-top: inset 0 1px 0 #ffffff38;
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --duration-fast: .15s;
+  --duration-medium: .35s;
+
+  font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
+  font-size: 100%;
+  line-height: 1.7;
+  color: var(--color-text);
   background: var(--color-page);
   font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* ==========================================================================
+   Base elements
+   ========================================================================== */
 
 * {
   box-sizing: border-box;
@@ -58,9 +143,16 @@ html {
   direction: rtl;
 }
 
+/* The stage: one soft light from above, fixed so it stays put while the board scrolls. */
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 70% at 50% -12%, var(--color-page-glow) 0%, #ffffff00 62%),
+    radial-gradient(60% 40% at 50% 112%, color-mix(in srgb, var(--color-accent) 8%, #ffffff00) 0%, #ffffff00 70%),
+    var(--color-page);
+  background-attachment: fixed;
 }
 
 button,
@@ -68,39 +160,176 @@ input {
   font: inherit;
 }
 
-button {
-  border: 0;
+h1 {
+  font-size: var(--text-display);
+  font-weight: 800;
+  line-height: 1.45;
+  margin: .4em 0;
+  color: var(--color-text-bright);
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text-bright);
+}
+
+h1,
+p,
+button,
+.team-name {
+  overflow-wrap: anywhere;
+}
+
+bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 13px 14px;
+  background: var(--color-sunken);
+  color: var(--color-text-bright);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--duration-fast);
+}
+
+input:hover {
+  border-color: var(--color-text-muted);
+}
+
+summary {
   cursor: pointer;
-  border-radius: 12px;
-  padding: 13px 22px;
-  min-height: 48px;
-  background: var(--color-accent);
-  color: var(--color-page);
+  min-height: 44px;
+  padding: 10px;
   font-weight: 700;
 }
 
+button,
+summary {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Read by screen readers, hidden on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Buttons
+   Gold = the one main action on a screen. Secondary = navigation and options.
+   Danger = deletes the match for good. Each press sinks a few pixels.
+   ========================================================================== */
+
+button {
+  position: relative;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  padding: 13px 24px;
+  min-height: 50px;
+  font-weight: 800;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  box-shadow: var(--edge-accent);
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
+}
+
+button:not(:disabled):hover {
+  filter: brightness(1.07);
+}
+
+/* Every button sinks when pressed; each variant shortens its own edge below. */
+button:not(:disabled):active {
+  transform: translateY(2px);
+}
+
+/* The plain gold button's edge shrinks as it sinks. Classed buttons (secondary, tiles, choices…) set their own. */
+button:not([class]):not(:disabled):active,
+button[class='']:not(:disabled):active,
+button.confirmation-confirm:not(.danger):not(:disabled):active {
+  box-shadow: none;
+}
+
 button.secondary {
-  background: var(--color-surface);
-  color: white;
-  border: 1px solid #5b5b64;
+  color: var(--color-text-bright);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border-strong);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 var(--color-sunken);
+}
+
+button.secondary:not(:disabled):hover {
+  filter: none;
+  border-color: var(--color-text-muted);
+}
+
+button.secondary:not(:disabled):active {
+  box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 var(--color-sunken);
 }
 
 /* An outline rather than a solid fill: it warns without looking like the main action or a red team's tiles. */
 button.danger {
-  background: var(--color-surface);
-  color: #fca5a5;
-  border: 2px solid #ef4444;
+  color: var(--color-danger);
+  background: var(--color-card);
+  border: 2px solid var(--color-danger);
+  box-shadow: 0 3px 0 var(--color-sunken);
+}
+
+button.danger:not(:disabled):hover {
+  filter: none;
+  background: var(--color-danger-surface);
+}
+
+button.danger:not(:disabled):active {
+  box-shadow: none;
 }
 
 button:disabled {
-  opacity: .43;
+  opacity: .42;
   cursor: not-allowed;
+  filter: saturate(.5);
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+/* A quiet link-style action, for rare things such as deleting the saved match from Home. */
+button.text-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--color-text-soft);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button.text-button:not(:disabled):active {
+  transform: none;
+  box-shadow: none;
+}
+
+button.text-button-danger {
+  color: var(--color-danger);
 }
 
 /* ==========================================================================
@@ -113,58 +342,60 @@ input:focus-visible {
   padding: 16px;
 }
 
+main {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 0 24px;
-  border-bottom: 1px solid #34343c;
+  padding: 8px 0 20px;
+  border-bottom: 1px solid var(--color-border-subtle);
   margin-bottom: 24px;
 }
 
+/* The logotype: gold, heavy, with a small star mark. */
 .brand {
-  font-size: 1.35rem;
+  font-size: var(--text-lg);
+  font-weight: 800;
   color: var(--color-accent);
 }
 
 .small,
 .muted,
 footer {
-  color: #b0b0bb;
-  font-size: .85rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
-.hero {
-  padding-block: 65px;
+.hint {
+  margin: 14px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
   text-align: center;
+  line-height: 1.8;
 }
 
-.hero p {
-  color: #c0c0c8;
-  max-width: 540px;
-  margin: 15px auto 30px;
+footer {
+  text-align: center;
+  margin: 48px 0 10px;
 }
 
+/* Panels: a faint top highlight and a long soft shadow, like a lit stage riser. */
 .card {
-  border-radius: 18px;
-  background: var(--color-card);
-  padding: 24px;
-  border: 1px solid #303039;
+  border-radius: var(--radius-lg);
+  background: var(--background-card);
+  padding: 26px;
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-card);
 }
 
 .eyebrow {
+  display: inline-block;
   color: var(--color-accent);
-  font-weight: 700;
-}
-
-h1 {
-  font-size: clamp(1.7rem,5vw,2.7rem);
-  line-height: 1.55;
-  margin: .5em 0;
-}
-
-h2 {
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
+  font-weight: 800;
 }
 
 .actions {
@@ -176,387 +407,12 @@ h2 {
 }
 
 .error {
-  background: #401e1e;
-  color: #ffc8c8;
-  padding: 14px;
-  margin-bottom: 15px;
-  border-radius: 10px;
-}
-
-label {
-  display: grid;
-  gap: 8px;
-}
-
-input {
-  width: 100%;
-  padding: 13px;
-  background: var(--color-surface);
-  color: white;
-  border: 1px solid #555;
-  border-radius: 9px;
-}
-
-/* ==========================================================================
-   Scoreboard and game board
-   ========================================================================== */
-
-.scoreboard {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.team {
-  border-top: 5px solid var(--team-color);
-  background: var(--color-card);
-  padding: 16px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.team strong {
-  font-size: 2.1rem;
-  direction: ltr;
-  text-align: right;
-}
-
-.turn {
-  text-align: center;
-  margin-bottom: 22px;
-}
-
-.board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr));
-  gap: 16px;
-}
-
-.category h2 {
-  text-align: center;
-  margin: 0 0 20px;
-}
-
-.tile-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-align: center;
-  font-size: .8rem;
-  gap: 8px;
-  padding-bottom: 9px;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-
-.tile {
-  font-size: 1.35rem;
-  background: #2563eb;
-  color: #fff;
-}
-
-.tile:nth-child(2n) {
-  background: #dc2626;
-}
-
-.tile:not(.current) {
-  opacity: .48;
-}
-
-.tile.completed {
-  background: var(--color-surface);
-  color: #929299;
-  opacity: 1;
-}
-
-/* ==========================================================================
-   Question, answer and outcome choices
-   ========================================================================== */
-
-.question {
-  max-width: 760px;
-  margin: 40px auto;
-  text-align: center;
-}
-
-.question h1 {
-  line-height: 1.8;
-}
-
-.answer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-accent);
-  border-radius: 12px;
-}
-
-.answer span {
-  color: #b9b9c4;
-}
-
-.answer strong {
-  font-size: 1.5rem;
-}
-
-.choices {
-  display: grid;
-  gap: 10px;
-  margin: 18px 0;
-}
-
-.choices button {
-  background: var(--color-surface);
-  color: white;
-  border: 2px solid #4c4c55;
-}
-
-.choices button.selected {
-  border-color: var(--color-accent);
-}
-
-/* Team buttons are filled with the team's own color; "no one" keeps the plain style above. */
-.choices button.team-choice {
-  background: var(--team-color);
-  border-color: transparent;
-}
-
-.choices button.team-choice.light-team {
-  color: var(--color-page);
-}
-
-/* A white ring marks the picked team, since the accent border is lost against a full-color fill. */
-.choices button.team-choice.selected {
-  border-color: white;
-  box-shadow: 0 0 0 3px white;
-}
-
-.choices .choice-check {
-  margin-inline-end: 8px;
-  font-weight: 800;
-}
-
-footer {
-  text-align: center;
-  margin: 45px 0 10px;
-}
-
-@media (max-width:600px) {
-  .container {
-    padding: 12px;
-  }
-  .card {
-    padding: 17px;
-  }
-  .hero {
-    padding-block: 46px;
-  }
-  .question {
-    margin: 24px auto;
-  }
-  header .small {
-    display: none;
-  }
-  .actions>button {
-    flex: 1 1 180px;
-  }
-}
-
-.timer-phase {
-  color: #c0c0c8;
-  font-size: .95rem;
-  margin: -12px 0 20px;
-}
-
-/* ==========================================================================
-   Special powers
-   ========================================================================== */
-
-/* Shared lifeline affordances. The host may toggle a selected power before reveal. */
-.powers {
-  margin: 0 0 20px;
-}
-
-.powers h2 {
-  margin: 0 0 14px;
-}
-
-.power-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.power-button {
-  background: var(--color-surface);
-  border: 1px solid #62626a;
-  color: #fff;
-  flex: 1 1 170px;
-}
-
-.power-button.power-active {
-  border: 2px solid var(--color-accent);
-  color: var(--color-accent);
-}
-
-/* The frozen question's reveal on the answer screen: a frosted card and a banner that pops in. */
-.question.question-frozen {
-  border-color: var(--color-ice);
-  box-shadow: 0 0 0 2px var(--color-ice), 0 0 32px color-mix(in srgb, var(--color-ice) 35%, transparent);
-}
-
-.frozen-reveal {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin: 12px 0 18px;
-  padding: 18px 16px;
-  text-align: center;
-  border: 2px solid var(--color-ice);
-  border-radius: 16px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--color-ice) 28%, var(--color-card)), color-mix(in srgb, var(--color-ice) 8%, var(--color-card)));
-  color: #e0f2fe;
-  animation: frozen-reveal-pop .5s ease-out;
-}
-
-.frozen-reveal-icon {
-  font-size: 2.6rem;
-  line-height: 1;
-}
-
-.frozen-reveal-title {
-  font-size: 1.5rem;
-  color: #fff;
-}
-
-.frozen-reveal-text {
-  margin: 0;
-  line-height: 1.8;
-}
-
-@keyframes frozen-reveal-pop {
-  from { opacity: 0; transform: scale(.85); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* Hosts who turned motion off get the banner without the pop. */
-@media (prefers-reduced-motion: reduce) {
-  .frozen-reveal {
-    animation: none;
-  }
-}
-
-.freeze-progress {
-  color: var(--color-ice);
-  font-size: .85rem;
-  font-weight: 600;
-}
-
-.power-notice {
-  padding: 12px;
-  margin: 15px 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-accent);
-  border-radius: 10px;
-  color: #f1dfbe;
-}
-
-/* ==========================================================================
-   Category selection
-   ========================================================================== */
-
-/* Category selection uses the same simple accessible button treatment as answer choices. */
-.category-picker {
-  margin-block: 1.5rem;
-}
-
-.category-selection-title {
-  margin-block: 18px;
-}
-
-.category-options {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: .7rem;
-}
-
-.category-options button {
-  min-height: 3.4rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: .7rem;
-  padding: .65rem;
-  color: #f4f4f5;
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.category-options button.selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent-tint);
-}
-
-.category-options button:disabled {
-  opacity: .42;
-  cursor: not-allowed;
-}
-
-@media (min-width: 700px) {
-  .category-options {
-    grid-template-columns: repeat(4,minmax(0,1fr));
-  }
-}
-
-/* ==========================================================================
-   Setup: team colors
-   ========================================================================== */
-
-.color-swatches {
-  display: grid;
-  grid-template-columns: repeat(5,44px);
-  gap: 10px;
-  justify-content: center;
-}
-
-@media (max-width:340px) {
-  .color-swatches {
-    gap: 6px;
-  }
-}
-
-.color-swatches button {
-  background: var(--swatch);
-  padding: 0;
-  border: 3px solid transparent;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  border-radius: 9px;
-  position: relative;
-}
-
-.color-swatches button.color-selected {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-color: #fff;
-}
-
-.color-swatches button.color-selected:after {
-  content: '✓';
-  font-size: 1.1rem;
-  color: white;
-  text-shadow: 0 1px 3px #000;
-}
-
-.color-swatches button:disabled {
-  opacity: .18;
+  background: var(--color-danger-surface);
+  color: var(--color-danger-text);
+  border: 1px solid #7f1d1d;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
 }
 
 /* ==========================================================================
@@ -586,28 +442,900 @@ footer {
   height: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
-  color: var(--color-text-bright);
+  color: var(--color-text-soft);
+  box-shadow: none;
+  font-size: var(--text-lg);
 }
 
 .navbar-icon-button:not(:disabled):hover {
+  filter: none;
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+.navbar-icon-button:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .navbar-icon-button svg {
   display: block;
 }
 
-@media (max-width:430px) {
-  .app-navbar {
-    gap: 10px;
+/* ==========================================================================
+   Home
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 64px 26px 40px;
+  text-align: center;
+  isolation: isolate;
+}
+
+/* Two beams of stage light crossing behind the title. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto;
+  height: 120%;
+  z-index: -1;
+  background:
+    conic-gradient(from 200deg at 30% 0%, #ffffff00 0deg, #fcd34d1f 12deg, #ffffff00 26deg),
+    conic-gradient(from 134deg at 70% 0%, #ffffff00 0deg, #7dd3fc17 12deg, #ffffff00 26deg);
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 4px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, #ffffff00);
+  background: color-mix(in srgb, var(--color-accent) 10%, #ffffff00);
+  color: var(--color-accent-light);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* The title is the one big type moment: solid gold, no shine. */
+.hero-title {
+  margin: 14px 0 6px;
+  font-size: calc(var(--text-display) * 1.3);
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--color-accent);
+}
+
+.hero-lead {
+  color: var(--color-text-soft);
+  max-width: 540px;
+  margin: 10px auto 0;
+  font-size: var(--text-md);
+}
+
+/* The saved match sits inside the hero, right above the buttons that act on it. */
+.saved-match {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+  margin: 30px auto 0;
+  padding: 16px 18px;
+  text-align: start;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: #18181bb3;
+}
+
+.saved-match-text h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+}
+
+.saved-match-teams {
+  margin: 2px 0 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text-bright);
+}
+
+.saved-match-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.progress-track {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-sunken);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.saved-match-count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.home-actions {
+  margin-top: 28px;
+}
+
+.home-actions > button {
+  min-width: 220px;
+}
+
+.saved-match-delete {
+  margin-top: 14px;
+}
+
+/* ==========================================================================
+   How to play
+   ========================================================================== */
+
+.how-to-play {
+  max-width: 820px;
+  margin: auto;
+}
+
+.how-to-play-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.how-to-play-header h1 {
+  margin: 0;
+}
+
+.how-to-play-lead {
+  color: var(--color-text-soft);
+  margin: 8px 0 22px;
+}
+
+.how-to-play-contents ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play-contents-link {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-soft);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  box-shadow: none;
+}
+
+.how-to-play-contents-link:not(:disabled):hover {
+  filter: none;
+  color: var(--color-accent-light);
+  border-color: var(--color-accent);
+}
+
+.how-to-play-contents-link:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.how-to-play-section {
+  padding: 22px 0 6px;
+  border-top: 1px solid var(--color-border-subtle);
+  margin-top: 20px;
+}
+
+.how-to-play-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  scroll-margin-top: 16px;
+}
+
+/* The guide really is a sequence (setup → play → end), so its sections are numbered. */
+.how-to-play-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-to-play-section p {
+  margin: 6px 0;
+  color: var(--color-text-soft);
+  max-width: 68ch;
+}
+
+.how-to-play-items {
+  margin: 10px 0 0;
+  padding-inline-start: 22px;
+  color: var(--color-text-soft);
+}
+
+.how-to-play-items li + li {
+  margin-top: 6px;
+}
+
+.how-to-play-items li::marker {
+  color: var(--color-accent);
+}
+
+.how-to-play-powers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play-power {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-top: 3px solid var(--color-accent);
+}
+
+.how-to-play-power strong {
+  color: var(--color-accent-light);
+}
+
+.how-to-play-power span {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+/* ==========================================================================
+   Scoreboard
+   Score panels lit in the team colour; the team on turn glows and carries a chip.
+   ========================================================================== */
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Name and freeze progress stack at the start; the score sits beside them at the end. */
+.team {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "heading score" "freeze score";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  min-width: 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--team-color) 22%, #ffffff00) 0%, #ffffff00 70%),
+    var(--color-card);
+  box-shadow: inset 0 3px 0 var(--team-color), var(--shadow-card);
+  transition: box-shadow var(--duration-medium) var(--ease-out), border-color var(--duration-medium);
+}
+
+.team .team-name {
+  grid-area: heading;
+  font-weight: 700;
+  color: var(--color-text-bright);
+}
+
+/* LED-style score: tabular digits with a glow in the team colour. */
+.team-score {
+  grid-area: score;
+  font-size: var(--text-display);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--color-text-bright);
+  text-align: end;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--team-color) 70%, #ffffff00);
+}
+
+.team-turn {
+  border-color: var(--team-color);
+  box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
+    0 0 32px -6px color-mix(in srgb, var(--team-color) 80%, #ffffff00), var(--shadow-card);
+  animation: turn-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes turn-glow {
+  50% {
+    box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
+      0 0 46px -4px color-mix(in srgb, var(--team-color) 95%, #ffffff00), var(--shadow-card);
   }
-  .app-navbar .brand {
-    font-size: 1.15rem;
-  }
+}
+
+.freeze-progress {
+  grid-area: freeze;
+  color: var(--color-ice);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* The "continue question" bar stays in view while the host looks around the board. */
+.pending-question {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+/* ==========================================================================
+   Special powers (board and pre-question)
+   ========================================================================== */
+
+.powers {
+  margin: 0 0 20px;
+  padding: 10px 18px 18px;
+}
+
+.powers summary {
+  padding-inline: 0;
+  color: var(--color-text-bright);
+}
+
+.power-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.power-button {
+  flex: 1 1 170px;
+  color: var(--color-text-bright);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border-strong);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 var(--color-sunken);
+}
+
+.power-button:not(:disabled):hover {
+  filter: none;
+  border-color: var(--color-accent);
+}
+
+.power-button:not(:disabled):active {
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+
+.power-button.power-active {
+  border: 2px solid var(--color-accent);
+  color: var(--color-accent-light);
+  background: var(--color-accent-tint);
+  box-shadow: 0 3px 0 var(--color-sunken);
+}
+
+.power-notice {
+  padding: 12px 14px;
+  margin: 16px 0;
+  background: var(--color-accent-tint);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, #ffffff00);
+  border-radius: var(--radius-sm);
+  color: #fde9bd;
+}
+
+/* ==========================================================================
+   Game board
+   ========================================================================== */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 16px;
+}
+
+.category {
+  padding: 12px;
+}
+
+/* No picture: a compact title bar. With a picture: a tall banner. */
+.category-banner {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+
+.category-banner-image {
+  min-height: 96px;
+  aspect-ratio: 3 / 1;
+}
+
+.category .category-banner h2 {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: var(--text-lg);
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 8px #000000b3;
+}
+
+.tile-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Question tiles: glossy jewels in the owner's colour, raised on a darker edge, sinking when pressed. */
+.tile {
+  --tile-color: #2563eb;
+  /* Slimmer than a normal button (user request): still a comfortable tap target at 46px. */
+  min-height: 46px;
+  padding: 6px 12px;
+  font-size: var(--text-lg);
+  line-height: 1.4;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 2px 0 #00000040;
+  background:
+    linear-gradient(180deg, #ffffff47 0%, #ffffff0d 46%, #ffffff00 50%, #0000001f 100%),
+    var(--tile-color);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    inset 0 -3px 0 #00000033,
+    0 4px 0 color-mix(in srgb, var(--tile-color) 45%, #000),
+    0 10px 20px -10px color-mix(in srgb, var(--tile-color) 80%, #000);
+}
+
+.tile:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+.tile:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    inset 0 -2px 0 #00000033,
+    0 1px 0 color-mix(in srgb, var(--tile-color) 45%, #000);
+}
+
+.tile.light-team:not(.completed) {
+  color: var(--color-page);
+  text-shadow: 0 1px 0 #ffffff66;
+}
+
+/* The other team's tiles step back while it isn't their turn. */
+.tile:not(.current):not(.completed) {
+  opacity: .4;
+  filter: saturate(.7);
+}
+
+/* Played tiles are sunken empty slots. */
+.tile.completed {
+  background: var(--color-sunken);
+  color: var(--color-text-muted);
+  text-shadow: none;
+  box-shadow: inset 0 2px 6px #000000b3, inset 0 0 0 1px var(--color-border-subtle);
+  opacity: 1;
+  filter: none;
+}
+
+/* A tile's own "disabled" look would grey out the current team's whole board while a question is pending;
+   the opacity above already says which tiles are playable. */
+.tile:disabled {
+  cursor: default;
+}
+
+.tile.current:disabled:not(.completed) {
+  opacity: .62;
+}
+
+/* ==========================================================================
+   Question card, team badges and timer
+   ========================================================================== */
+
+.question {
+  max-width: 780px;
+  margin: 32px auto;
+  text-align: center;
+}
+
+.question h1 {
+  font-size: var(--text-xl);
+  line-height: 1.8;
+  margin: .5em 0;
+}
+
+.prequestion-title {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.points-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-accent);
+  background: var(--color-card);
+  color: var(--color-accent);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.question-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  text-align: start;
+}
+
+.question-team-badge {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, #ffffff00, color-mix(in srgb, var(--team-color) 18%, #ffffff00)), var(--color-surface);
+  border-inline-start: 4px solid var(--team-color);
+}
+
+.question-team-badge span {
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.question-team-badge strong {
+  overflow-wrap: anywhere;
+  color: var(--color-text-bright);
+}
+
+.timer-ring {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  margin: 24px auto 18px;
+  color: var(--color-accent);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff0a 0%, #ffffff00 68%);
+}
+
+.timer-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, currentColor 55%, #ffffff00));
+}
+
+.timer-ring circle {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.timer-track {
+  stroke: var(--color-sunken);
+}
+
+.timer-progress {
+  stroke: currentColor;
+  transition: stroke-dashoffset .2s linear;
+}
+
+.timer-ring bdi {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xl);
+  font-weight: 800;
+  color: var(--color-text-bright);
+}
+
+.timer-ring.steal {
+  color: var(--color-steal);
+}
+
+.timer-ring.paused {
+  color: var(--color-paused);
+}
+
+/* The last ten seconds: the digits turn red and beat once a second. */
+.timer-ring.warning:not(.paused) bdi {
+  color: #fca5a5;
+  animation: timer-beat 1s ease-in-out infinite;
+}
+
+@keyframes timer-beat {
+  50% { transform: scale(1.12); }
+}
+
+.timer-ring + button {
+  min-width: 230px;
+  margin-bottom: 10px;
+}
+
+.timer-phase {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  margin: 4px 0 8px;
+}
+
+/* ==========================================================================
+   Answer and outcome choices
+   ========================================================================== */
+
+/* The answer arrives like a card turned over on stage. */
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 18px;
+  padding: 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 60%, #ffffff00);
+  background: var(--color-accent-tint);
+  animation: answer-reveal var(--duration-medium) var(--ease-out);
+}
+
+.answer span {
+  color: var(--color-accent-light);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.answer strong {
+  font-size: var(--text-xl);
+  color: var(--color-text-bright);
+}
+
+@keyframes answer-reveal {
+  from { opacity: 0; transform: rotateX(70deg) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.choices button {
+  color: var(--color-text-bright);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 2px solid var(--color-border-strong);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 var(--color-sunken);
+}
+
+.choices button:not(:disabled):hover {
+  filter: none;
+  border-color: var(--color-text-muted);
+}
+
+.choices button.selected {
+  border-color: var(--color-accent);
+  background: linear-gradient(180deg, #4a3a17, var(--color-accent-tint));
+}
+
+/* Team buttons are filled with the team's own color; "no one" keeps the plain style above. */
+.choices button.team-choice {
+  background:
+    linear-gradient(180deg, #ffffff33 0%, #ffffff00 50%, #0000001a 100%),
+    var(--team-color);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 #ffffff59, 0 4px 0 color-mix(in srgb, var(--team-color) 45%, #000);
+}
+
+.choices button.team-choice.light-team {
+  color: var(--color-page);
+}
+
+/* A white ring marks the picked team, since the gold border is lost against a full-color fill. */
+.choices button.team-choice.selected {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 0 26px -2px var(--team-color);
+}
+
+.choices .choice-check {
+  margin-inline-end: 8px;
+  font-weight: 900;
+}
+
+.confirm-score-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ==========================================================================
+   Freeze bonus reveal
+   ========================================================================== */
+
+.question.question-frozen {
+  border-color: var(--color-ice);
+  box-shadow: 0 0 0 2px var(--color-ice), 0 0 40px color-mix(in srgb, var(--color-ice) 35%, #ffffff00);
+}
+
+.frozen-reveal {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 12px 0 18px;
+  padding: 18px 16px;
+  text-align: center;
+  border: 2px solid var(--color-ice);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-ice) 28%, var(--color-card)), color-mix(in srgb, var(--color-ice) 8%, var(--color-card)));
+  color: var(--color-ice-text);
+  animation: frozen-reveal-pop .5s var(--ease-out);
+}
+
+.frozen-reveal-icon {
+  font-size: var(--text-display);
+  line-height: 1;
+}
+
+.frozen-reveal-title {
+  font-size: var(--text-xl);
+  color: #fff;
+}
+
+.frozen-reveal-text {
+  margin: 0;
+  line-height: 1.8;
+}
+
+@keyframes frozen-reveal-pop {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ==========================================================================
+   Tiebreaker
+   ========================================================================== */
+
+.tie-next-team {
+  font-size: var(--text-lg);
+}
+
+/* ==========================================================================
+   Final result: the winner's panel rises and lights up.
+   ========================================================================== */
+
+.final-result {
+  max-width: 660px;
+}
+
+.final-result > h1 {
+  margin: 12px 0 28px;
+  line-height: 1.5;
+}
+
+.final-result .result-scoreboard {
+  position: static;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.result-team-card {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 22px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 4px 0 var(--team-color);
+}
+
+.result-team-card.winner {
+  border-color: var(--team-color);
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--team-color) 40%, #ffffff00), #ffffff00),
+    var(--color-surface);
+  box-shadow: inset 0 4px 0 var(--team-color), 0 0 48px -8px color-mix(in srgb, var(--team-color) 85%, #ffffff00);
+  animation: winner-rise .7s var(--ease-out) both;
+}
+
+@keyframes winner-rise {
+  from { opacity: 0; transform: translateY(18px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+.result-team-status {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.5;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-text-soft);
+}
+
+.winner .result-team-status {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.result-team-name {
+  align-self: center;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  font-weight: 700;
+}
+
+.result-team-score {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: var(--text-display);
+  font-weight: 900;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-bright);
+}
+
+.result-points-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.result-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.final-result .result-actions {
+  gap: 10px;
+  margin-top: 0;
 }
 
 /* ==========================================================================
@@ -615,25 +1343,35 @@ footer {
    ========================================================================== */
 
 .confirmation-modal {
-  width: min(440px,calc(100% - 32px));
+  width: min(460px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
   border: 1px solid var(--color-border-strong);
-  border-radius: 16px;
-  padding: 24px;
-  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface) 40%);
   color: var(--color-text-bright);
   text-align: start;
-  box-shadow: 0 18px 60px #0008;
+  box-shadow: var(--shadow-float);
+}
+
+.confirmation-modal[open] {
+  animation: dialog-in var(--duration-medium) var(--ease-out);
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 
 .confirmation-modal::backdrop {
   background: #08090bd9;
+  backdrop-filter: blur(3px);
 }
 
 .confirmation-modal h2 {
-  margin: 0 0 14px;
-  color: var(--color-accent);
+  margin: 0 0 12px;
+  color: var(--color-accent-light);
 }
 
 .confirmation-modal p {
@@ -641,6 +1379,7 @@ footer {
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  color: var(--color-text-soft);
 }
 
 .confirmation-actions {
@@ -652,73 +1391,95 @@ footer {
 
 .confirmation-actions button {
   min-width: 0;
-  min-height: 48px;
 }
 
 /* Inside the popup the confirm is the main action, so a deleting one is solid red rather than the page's red outline. */
-.confirmation-actions .confirmation-confirm.danger {
-  background: #dc2626;
-  color: white;
+.confirmation-actions .confirmation-confirm.danger,
+.confirmation-actions .confirmation-confirm.danger:not(:disabled):hover {
+  color: #fff;
+  background: var(--color-danger-strong);
   border: 0;
+  box-shadow: 0 2px 0 #7f1d1d;
+}
+
+.confirmation-actions .confirmation-confirm.danger:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.confirmation-actions .confirmation-confirm.danger:not(:disabled):active {
+  box-shadow: none;
 }
 
 .confirmation-modal:not([open]) {
   display: none;
 }
 
-@media (max-width:430px) {
-  .confirmation-modal {
-    padding: 20px;
-  }
-  .confirmation-actions {
-    grid-template-columns: 1fr;
-  }
-}
-
-.question-history-modal p+p {
+.question-history-modal p + p {
   margin-top: 10px;
 }
 
 .question-history-count strong {
   color: var(--color-accent);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .question-history-reset.secondary {
-  color: #fca5a5;
-  border-color: #805052;
+  color: var(--color-danger);
+  border-color: #7f3a42;
 }
 
 /* ==========================================================================
-   Setup: counts, saved game and number settings
+   Read-only tab overlay
    ========================================================================== */
 
-.category-count-options {
+.control-overlay {
+  position: fixed;
+  inset: 0;
+  background: #08090bd9;
+  display: grid;
+  place-items: center;
+  z-index: 10000;
+  padding: 20px;
+}
+
+.control-notice {
+  width: min(100%, 440px);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Setup: settings controls
+   ========================================================================== */
+
+.preference-toggle {
   display: flex;
-  gap: 10px;
-  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  margin-block: 20px;
+  padding: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
 }
 
-.category-count-options button {
-  min-width: 76px;
-  min-height: 48px;
-  padding: 10px 22px;
+.preference-toggle input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--color-accent);
 }
 
-.saved-game-summary {
-  margin-block: 16px;
+.preference-toggle span {
+  font-weight: 700;
 }
 
-.saved-game-summary h2 {
-  margin: 0 0 10px;
-  color: var(--color-accent);
-  font-size: 1.1rem;
-}
-
-.saved-game-summary p {
-  margin: 0;
-  line-height: 1.8;
+.preference-toggle small {
+  display: block;
   color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  margin-top: 5px;
 }
 
 .number-setting {
@@ -726,17 +1487,16 @@ footer {
   padding: 14px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .number-setting h2 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--text-md);
   margin: 0;
 }
 
 .number-setting p {
-  font-size: .85rem;
+  font-size: var(--text-sm);
   color: var(--color-text-soft);
   margin: 5px 0 14px;
   line-height: 1.8;
@@ -753,19 +1513,25 @@ footer {
   display: grid;
   place-items: center;
   /* Numbers stay square; a word option such as "إيقاف" grows to fit. */
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 10px;
-  background: var(--color-card);
-  border: 2px solid #62626a;
-  border-radius: 9px;
+  min-width: 46px;
+  min-height: 46px;
+  padding-inline: 12px;
+  background: var(--color-sunken);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
   cursor: pointer;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast);
+}
+
+.number-radio:hover {
+  border-color: var(--color-text-muted);
 }
 
 .number-radio.selected {
   border-color: var(--color-accent);
   background: var(--color-accent-tint);
-  color: #fff;
+  color: var(--color-accent-light);
 }
 
 .number-radio input {
@@ -789,883 +1555,134 @@ footer {
   pointer-events: none;
 }
 
+.category-count-options {
+  display: flex;
+  gap: 10px;
+  width: fit-content;
+  margin: 0;
+}
+
+.category-count-options button {
+  min-width: 76px;
+  min-height: 48px;
+  padding: 10px 22px;
+}
+
 /* ==========================================================================
-   Team-colored tiles and category banners
+   Setup: team cards and colors
    ========================================================================== */
 
-.color-swatches button.light-team.color-selected:after {
+.setup-team-cards {
+  display: grid;
+  gap: 14px;
+}
+
+/* Framed in the team's chosen colour, like its board tiles and result button. */
+.setup-team-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--team-color) 20%, #ffffff00), #ffffff00 70%),
+    var(--color-surface);
+  box-shadow: inset 0 4px 0 var(--team-color);
+}
+
+.setup-team-card h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.setup-team-card fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setup-team-card legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.color-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  gap: 10px;
+  justify-content: start;
+}
+
+.color-swatches button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #ffffff40, #ffffff00 55%), var(--swatch);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--swatch) 45%, #000);
+}
+
+.color-swatches button.color-selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-color: #fff;
+}
+
+.color-swatches button.color-selected::after {
+  content: '✓';
+  font-size: var(--text-lg);
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.color-swatches button.light-team.color-selected::after {
   color: var(--color-page);
   text-shadow: none;
 }
 
-.tile.light-team:not(.completed) {
-  color: var(--color-page);
+.color-swatches button:disabled {
+  opacity: .18;
 }
 
-.category {
-  padding: 12px;
-}
-
-.category-banner {
-  display: grid;
-  place-items: center;
-  min-height: 86px;
-  aspect-ratio: 3/1;
-  background-color: var(--color-surface);
-  background-size: cover;
-  background-position: center;
-  border-radius: 11px;
-  margin-bottom: 14px;
-}
-
-.category .category-banner h2 {
-  margin: 0;
-  padding: 8px;
-  text-align: center;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.tile {
-  background: var(--tile-color,#2563eb)!important;
-}
-
-.tile.completed {
-  background: var(--color-surface)!important;
-}
-
-/* ==========================================================================
-   Legacy question media (older saved games only)
-   ========================================================================== */
-
-.media-preview {
-  display: grid;
-  width: min(100%,440px);
-  padding: 0;
-  min-height: unset;
-  margin: 18px auto;
+.match-settings-card {
+  margin-top: 18px;
+  padding: 4px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  overflow: hidden;
-  color: white;
 }
 
-.media-preview img {
-  display: block;
-  width: 100%;
-  max-height: 280px;
-  object-fit: contain;
+.match-settings-card > h2 {
+  margin: 14px 0 0;
+  font-size: var(--text-lg);
 }
 
-.media-preview span {
-  display: block;
-  padding: 9px;
-  text-align: center;
-  font-size: .9rem;
-}
-
-.media-error {
-  color: #ffc8c8;
-  background: #401e1e;
-  padding: 12px;
-  border-radius: 10px;
-}
-
-.media-overlay:not([open]) {
-  display: none;
-}
-
-.media-overlay {
+/* Inside the card the settings drop their own boxes and are separated by thin lines instead. */
+.match-settings-card .number-setting,
+.match-settings-card .preference-toggle {
   margin: 0;
-  padding: 0;
+  padding: 16px 0;
+  background: none;
   border: 0;
-  width: 100%;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  color: var(--color-text-bright);
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: #0b0b0fee;
-  display: flex;
-  flex-direction: column;
-  outline: none;
-  touch-action: none;
-}
-
-.media-toolbar {
-  display: flex;
-  gap: 8px;
-  padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: var(--color-card);
-}
-
-.media-toolbar button {
-  min-height: 44px;
-  padding: 9px 15px;
-  background: var(--color-surface);
-  color: white;
-  border: 1px solid #666;
-}
-
-.media-toolbar .media-close {
-  margin-inline-start: auto;
-  background: var(--color-accent);
-  color: var(--color-page);
-}
-
-.media-stage {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  touch-action: none;
-  min-height: 0;
-}
-
-.media-stage img {
-  max-width: 95%;
-  max-height: 95%;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-  transform-origin: center center;
-}
-
-@media (max-width:600px) {
-  .category-options {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-  }
-  .category {
-    padding: 10px;
-  }
-  .scoreboard .team {
-    padding: 12px;
-  }
-  .team strong {
-    font-size: 1.6rem;
-  }
-  .question .actions>button {
-    width: 100%;
-  }
-}
-
-/* ==========================================================================
-   Question team badges
-   ========================================================================== */
-
-.question-teams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-  text-align: start;
-}
-
-.question-team-badge {
-  flex: 1;
-  min-width: 0;
-  border-inline-start: 4px solid var(--team-color);
-  border-radius: 10px;
-  background: var(--color-surface);
-  padding: 12px 16px;
-  display: grid;
-  gap: 4px;
-}
-
-.question-team-badge span {
-  font-size: .85rem;
-  color: var(--color-text-soft);
-}
-
-.question-team-badge strong {
-  overflow-wrap: anywhere;
-}
-
-@media (max-width:480px) {
-  .question-teams {
-    gap: 8px;
-  }
-  .question-team-badge {
-    padding: 10px;
-    flex-basis: calc(50% - 8px);
-  }
-}
-
-/* ==========================================================================
-   Final result
-   ========================================================================== */
-
-.final-result {
-  max-width: 640px;
-}
-
-.final-result>h1 {
-  margin: 12px 0 28px;
-  line-height: 1.6;
-}
-
-.final-result .result-scoreboard {
-  position: static;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 14px;
-  margin-bottom: 28px;
-}
-
-.result-team-card {
-  min-width: 0;
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-  padding: 20px 14px;
-  background: var(--color-surface);
-  border: 1px solid #484852;
-  border-top: 4px solid var(--team-color);
-  border-radius: 14px;
-}
-
-.result-team-card.winner {
-  border-color: var(--team-color);
-  background: linear-gradient(180deg,color-mix(in srgb,var(--team-color) 12%,var(--color-surface)),var(--color-surface));
-}
-
-.result-team-status {
-  font-size: .75rem;
-  font-weight: 700;
-  line-height: 1.5;
-  padding: 4px 12px;
-  border-radius: 20px;
-  background: var(--color-card);
-  color: var(--color-text-soft);
-}
-
-.winner .result-team-status {
-  color: var(--team-color);
-}
-
-.result-team-name {
-  align-self: center;
-  overflow-wrap: anywhere;
-  line-height: 1.7;
-  font-weight: 600;
-}
-
-.result-team-score {
-  display: block;
-  width: 100%;
-  text-align: center;
-  font-size: clamp(2rem,7vw,3rem);
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-}
-
-.result-points-label {
-  font-size: .8rem;
-  color: #b0b0bb;
-}
-
-.final-result .result-actions {
-  gap: 10px;
-  margin-top: 0;
-}
-
-@media (max-width:430px) {
-  .final-result .result-scoreboard {
-    gap: 10px;
-  }
-  .result-team-card {
-    padding: 16px 10px;
-  }
-  .final-result>h1 {
-    font-size: 1.65rem;
-  }
-}
-
-/* ==========================================================================
-   Screen action spacing
-   ========================================================================== */
-
-.confirm-score-action {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-}
-
-.saved-game-delete {
-  margin-top: 16px;
-}
-
-.saved-game-delete button.danger {
-  padding: 10px 16px;
-  min-height: 44px;
-}
-
-/* ==========================================================================
-   Read-only tab overlay
-   ========================================================================== */
-
-/* Secondary tabs are visibly read-only. Control actions remain outside inert gameplay. */
-.control-overlay {
-  position: fixed;
-  inset: 0;
-  background: #08090bd9;
-  display: grid;
-  place-items: center;
-  z-index: 10000;
-  padding: 20px;
-}
-
-.control-notice {
-  width: min(100%,440px);
-  text-align: center;
-}
-
-.control-notice button {
-  min-height: 48px;
-  padding: 12px 18px;
-  border-radius: 10px;
-  background: var(--color-accent);
-  color: var(--color-page);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* ==========================================================================
-   Preference toggle
-   ========================================================================== */
-
-.preference-toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-block: 20px;
-  padding: 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.preference-toggle input {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  accent-color: var(--color-accent);
-}
-
-.preference-toggle span {
-  font-weight: 600;
-}
-
-.preference-toggle small {
-  display: block;
-  color: var(--color-text-soft);
-  font-size: .85rem;
-  font-weight: 400;
-  margin-top: 5px;
-}
-
-/* ==========================================================================
-   Category catalog picker
-   ========================================================================== */
-
-/* Nested catalog navigation is separate from selectable gameplay categories. */
-.catalog-picker {
-  margin-block: 20px;
-  min-width: 0;
-}
-
-.catalog-search {
-  margin-bottom: 14px;
-}
-
-.catalog-group {
-  margin-block: 10px;
-  border: 1px solid #42424b;
-  border-radius: 12px;
-  overflow: hidden;
-  min-width: 0;
-}
-
-.catalog-toggle {
-  width: 100%;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: start;
-  background: var(--color-surface);
-  color: var(--color-text-bright);
   border-radius: 0;
-  padding: 14px;
-  min-height: 52px;
 }
 
-.catalog-chevron {
-  font-size: 1.5rem;
-  color: var(--color-accent);
-  flex: none;
-}
-
-.catalog-children {
-  padding: 12px;
-  min-width: 0;
-}
-
-.catalog-children .catalog-group {
-  border-color: #51515b;
-}
-
-.catalog-children:not(.category-options)>.category-leaf {
-  margin-block: 6px;
-  width: 100%;
-}
-
-.category-leaf {
-  width: 100%;
-  min-width: 0;
-  display: block;
-  text-align: start;
-  background: var(--color-surface);
-  color: var(--color-text-bright);
-  border: 1px solid var(--color-border-strong);
-}
-
-.category-leaf small {
-  display: block;
-  font-weight: 400;
-  font-size: .78rem;
-  margin-top: 7px;
-  color: var(--color-text-soft);
-}
-
-.category-leaf.planned:disabled {
-  opacity: .7;
-  border-style: dashed;
-}
-
-.category-leaf.selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent-tint);
-}
-
-.selected-categories {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-block: 14px;
-}
-
-.selected-categories button {
-  padding: 8px 12px;
-  font-size: .9rem;
-}
-
-/* A side stripe in the picking team's color keeps every name readable, including on yellow teams. */
-.selected-categories button.team-picked {
-  border-inline-start: 5px solid var(--team-color);
-}
-
-.catalog-breadcrumb {
-  font-size: .75rem;
-  color: var(--color-text-soft);
-  margin: 0 0 8px;
-  overflow-wrap: anywhere;
-}
-
-.catalog-search-result {
-  min-width: 0;
-  padding: 10px;
-  background: #1b1b20;
-  border-radius: 12px;
-}
-
-.catalog-search-result>.category-leaf {
-  height: calc(100% - 40px);
-}
-
-.catalog-search-result .category-leaf {
-  height: auto;
-}
-
-.catalog-results {
-  margin-block: 16px;
-}
-
-.catalog-picker bdi {
-  unicode-bidi: isolate;
-}
-
-.catalog-picker bdi[dir=auto] {
-  direction: revert;
-}
-
-.catalog-picker bdi[dir=ltr] {
-  direction: ltr;
-}
-
-.catalog-picker [hidden] {
-  display: none;
-}
-
-@media (max-width:430px) {
-  .catalog-children {
-    padding: 9px;
-  }
-  .catalog-children .catalog-children .category-options {
-    grid-template-columns: 1fr;
-  }
-  .catalog-toggle {
-    gap: 8px;
-    padding: 12px;
-  }
-  .catalog-picker .category-options {
-    grid-template-columns: 1fr;
-  }
-  .catalog-results.category-options {
-    grid-template-columns: 1fr;
-  }
+.match-settings-card > :is(.number-setting, .preference-toggle) + :is(.number-setting, .preference-toggle) {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* ==========================================================================
-   Text direction and typography overrides
-   ========================================================================== */
-
-bdi {
-  direction: ltr;
-  unicode-bidi: isolate;
-  font-variant-numeric: tabular-nums;
-}
-
-button,
-summary {
-  touch-action: manipulation;
-}
-
-summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 10px;
-  font-weight: 700;
-}
-
-h1,
-p,
-button,
-.team span {
-  overflow-wrap: anywhere;
-}
-
-main {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom))!important;
-}
-
-.result-actions {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-}
-
-.pending-question {
-  position: sticky;
-  top: 8px;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 12px;
-}
-
-/* ==========================================================================
-   Timer ring
-   ========================================================================== */
-
-.timer-ring {
-  position: relative;
-  width: 145px;
-  height: 145px;
-  margin: 24px auto;
-  color: var(--color-accent);
-}
-
-.timer-ring svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.timer-ring circle {
-  fill: none;
-  stroke-width: 6;
-}
-
-.timer-track {
-  stroke: #363740;
-}
-
-.timer-progress {
-  stroke: currentColor;
-  transition: stroke-dashoffset .2s linear;
-}
-
-.timer-ring bdi {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 2rem;
-  color: var(--color-text-bright);
-}
-
-.timer-ring.steal {
-  color: #f97316;
-}
-
-.timer-ring.paused {
-  color: #94a3b8;
-}
-
-.timer-ring.warning bdi {
-  font-weight: 800;
-}
-
-.timer-ring+button {
-  min-width: 230px;
-  margin-bottom: 22px;
-}
-
-@media (min-width:900px) {
-  .scoreboard {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-  }
-}
-
-@media (prefers-reduced-motion:reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none!important;
-    transition: none!important;
-    scroll-behavior: auto!important;
-  }
-}
-
-/* ==========================================================================
-   Setup draft: turn banner and power draft
-   ========================================================================== */
-
-/* Read by screen readers, hidden on screen (power owners are shown as colored dots). */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Sticky so the host can scroll the long category list without losing whose turn it is. */
-.draft-banner {
-  --team-color: var(--color-accent);
-  position: sticky;
-  top: 8px;
-  z-index: 5;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8px 14px;
-  margin: 18px 0 8px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 2px solid var(--team-color);
-  background: color-mix(in srgb, var(--team-color) 16%, var(--color-card));
-  box-shadow: 0 10px 24px #0007;
-}
-
-.draft-banner-message {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-text-bright);
-}
-
-.draft-team-chip {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--team-color);
-  color: #fff;
-  font-weight: 800;
-}
-
-.draft-team-chip.light-team {
-  color: var(--color-page);
-}
-
-.draft-banner-progress {
-  color: var(--color-text-soft);
-  font-size: .85rem;
-  white-space: nowrap;
-}
-
-.draft-banner-done {
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 10%, var(--color-card));
-}
-
-.power-draft {
-  margin-top: 28px;
-}
-
-.power-draft-heading h2 {
-  margin-bottom: 4px;
-}
-
-.power-draft-heading .muted {
-  margin-top: 0;
-}
-
-.power-trays {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
-}
-
-.power-tray {
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-top: 4px solid var(--team-color);
-  transition: box-shadow .2s;
-}
-
-/* The tray of the team on turn glows in its own color, echoing the banner. */
-.power-tray-active {
-  box-shadow: 0 0 0 2px var(--team-color);
-}
-
-.power-tray-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.power-tray-header strong {
-  overflow-wrap: anywhere;
-}
-
-.power-tray-count {
-  color: var(--color-text-soft);
-  font-size: .85rem;
-  white-space: nowrap;
-}
-
-.power-tray-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.power-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--team-color);
-  color: #fff;
-  font-size: .9rem;
-}
-
-.power-chip.light-team {
-  color: var(--color-page);
-}
-
-.power-slot-empty {
-  min-width: 70px;
-  min-height: 36px;
-  border-radius: 999px;
-  border: 1px dashed var(--color-border-strong);
-}
-
-.power-cards {
-  --turn-color: var(--color-accent);
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
-}
-
-.power-card {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 16px;
-  text-align: start;
-  background: var(--color-surface);
-  color: var(--color-text-bright);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 14px;
-  transition: border-color .15s, transform .15s;
-}
-
-.power-card:not(:disabled):hover {
-  border-color: var(--turn-color);
-  transform: translateY(-2px);
-}
-
-.power-card-title {
-  color: var(--color-accent);
-  font-size: 1.05rem;
-}
-
-.power-card-rule {
-  color: var(--color-text-soft);
-  font-size: .85rem;
-  font-weight: 400;
-  line-height: 1.6;
-}
-
-.power-card-owners {
-  display: flex;
-  gap: 6px;
-  min-height: 14px;
-}
-
-.power-owner-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--team-color);
-  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px #fff6;
-}
-
-@media (max-width:600px) {
-  .power-trays {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .draft-banner-message {
-    font-size: 1rem;
-  }
-}
-
-/* ==========================================================================
-   Setup pages: step bar, team cards, match settings and page actions
-   ========================================================================== */
-
-/* Numbered circles joined by lines: current is amber, finished is green and clickable, upcoming is muted.
+   Setup: step bar
+   Numbered circles joined by lines: current is gold, finished is green and clickable, upcoming is muted.
    The bar spans the full width: settings at the start, categories exactly in the middle, powers at the end.
    The two outer columns are always equal, which keeps the middle step centred, and the lines inside them
-   stretch or shrink with the screen. On phones the labels move under the numbers instead of wrapping. */
+   stretch or shrink with the screen. On phones the labels move under the numbers instead of wrapping.
+   ========================================================================== */
+
 .setup-stepper ol {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -1687,8 +1704,8 @@ main {
   content: '';
   flex: 1;
   min-width: 12px;
-  height: 2px;
-  border-radius: 2px;
+  height: 3px;
+  border-radius: 3px;
   background: var(--color-border-strong);
 }
 
@@ -1710,7 +1727,7 @@ main {
 .setup-step:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 .setup-step-button {
@@ -1720,13 +1737,20 @@ main {
   min-height: 44px;
   padding: 6px 10px;
   background: transparent;
+  box-shadow: none;
   color: var(--color-text-soft);
   font-weight: 600;
+}
+
+.setup-step-button:not(:disabled):active {
+  transform: none;
+  box-shadow: none;
 }
 
 /* Upcoming steps are plain labels, not faded "broken" buttons. */
 .setup-step-button:disabled {
   opacity: 1;
+  filter: none;
   cursor: default;
 }
 
@@ -1758,94 +1782,23 @@ main {
 .setup-step-number {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 2px solid var(--color-border-strong);
-  font-size: .85rem;
+  font-size: var(--text-sm);
   font-weight: 800;
 }
 
 .setup-step-current .setup-step-number {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: var(--color-page);
+  color: var(--color-on-accent);
 }
 
 .setup-step-complete .setup-step-number {
   border-color: var(--color-success);
   color: var(--color-success);
-}
-
-.setup-team-cards {
-  display: grid;
-  gap: 14px;
-}
-
-@media (min-width: 700px) {
-  .setup-team-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Framed in the team's chosen colour, like its board tiles and result button. */
-.setup-team-card {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle);
-  border-top: 5px solid var(--team-color);
-  background: color-mix(in srgb, var(--team-color) 9%, var(--color-surface));
-}
-
-.setup-team-card h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.setup-team-card fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.setup-team-card legend {
-  margin-bottom: 8px;
-  padding: 0;
-}
-
-.setup-team-card .color-swatches {
-  justify-content: start;
-}
-
-.match-settings-card {
-  margin-top: 18px;
-  padding: 4px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface);
-}
-
-.match-settings-card > h2 {
-  margin: 14px 0 0;
-  font-size: 1.1rem;
-}
-
-/* Inside the card the settings drop their own boxes and are separated by thin lines instead. */
-.match-settings-card .number-setting,
-.match-settings-card .preference-toggle {
-  margin: 0;
-  padding: 16px 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-
-.match-settings-card > :is(.number-setting, .preference-toggle) + :is(.number-setting, .preference-toggle) {
-  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* The random and clear buttons of the categories and powers pages: their own row under the turn banner. */
@@ -1857,14 +1810,6 @@ main {
   margin-top: 18px;
 }
 
-/* On phones the two buttons fill the row evenly instead of hugging one side. */
-@media (max-width: 600px) {
-  .setup-pick-actions button {
-    flex: 1 1 140px;
-    padding-inline: 12px;
-  }
-}
-
 /* The next/create button sits on the start side, back on the end side. */
 .setup-page-actions {
   display: flex;
@@ -1874,17 +1819,728 @@ main {
   margin-top: 26px;
 }
 
+/* ==========================================================================
+   Setup draft: turn banner and power draft
+   ========================================================================== */
+
+/* Sticky so the host can scroll the long category list without losing whose turn it is.
+   Quiet on purpose (user decision): a grey bar, a thin team-colour edge and dot, normal-size text, no glow. */
+.draft-banner {
+  --team-color: var(--color-accent);
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-subtle);
+  border-inline-start: 4px solid var(--team-color);
+  background: var(--color-card);
+  box-shadow: 0 8px 18px -12px #000000b3;
+}
+
+.draft-banner-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-md);
+  color: var(--color-text-soft);
+}
+
+.draft-banner-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--team-color);
+}
+
+.draft-banner-team {
+  font-weight: 700;
+  color: var(--color-text-bright);
+}
+
+.draft-banner-progress {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.draft-banner-done {
+  --team-color: var(--color-success);
+}
+
+.draft-banner-done .draft-banner-message {
+  color: var(--color-text-bright);
+  font-weight: 600;
+}
+
+/* Done: a small round arrow that jumps to the page's next button. Green like the done edge, quiet like the bar. */
+.draft-banner-jump {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-success) 60%, #ffffff00);
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-card));
+  color: var(--color-success);
+  box-shadow: none;
+}
+
+/* Small to look at, but the invisible ring around it keeps a finger-sized (44px) tap area. */
+.draft-banner-jump::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.draft-banner-jump:not(:disabled):hover {
+  filter: none;
+  background: color-mix(in srgb, var(--color-success) 24%, var(--color-card));
+}
+
+.draft-banner-jump:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.power-draft {
+  margin-top: 28px;
+}
+
+.power-draft-heading h2 {
+  margin-bottom: 4px;
+}
+
+.power-draft-heading .muted {
+  margin-top: 0;
+}
+
+.pick-trays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.pick-tray {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: inset 0 4px 0 var(--team-color);
+  transition: box-shadow var(--duration-medium);
+}
+
+/* Picked categories and powers (PickTrays): the tray of the team on turn glows in its own color. */
+.pick-tray-active {
+  box-shadow: inset 0 4px 0 var(--team-color), 0 0 0 2px var(--team-color), 0 0 24px -6px var(--team-color);
+}
+
+.pick-tray-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pick-tray-header strong {
+  overflow-wrap: anywhere;
+}
+
+.pick-tray-count {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.pick-tray-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--team-color);
+  color: #fff;
+  font-size: var(--text-sm);
+  text-align: start;
+  /* Long category names wrap inside the chip instead of pushing the tray wider. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  box-shadow: var(--highlight-top);
+}
+
+.pick-chip:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.pick-chip.light-team {
+  color: var(--color-page);
+}
+
+.pick-slot-empty {
+  min-width: 70px;
+  min-height: 36px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.power-cards {
+  --turn-color: var(--color-accent);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.power-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  text-align: start;
+  color: var(--color-text-bright);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 4px 0 var(--color-sunken);
+}
+
+.power-card:not(:disabled):hover {
+  filter: none;
+  border-color: var(--turn-color);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 6px 0 var(--color-sunken), 0 0 24px -8px var(--turn-color);
+}
+
+.power-card-title {
+  color: var(--color-accent-light);
+  font-size: var(--text-lg);
+}
+
+.power-card-rule {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.power-card-owners {
+  display: flex;
+  gap: 6px;
+  min-height: 14px;
+}
+
+.power-owner-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--team-color);
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px #ffffff66;
+}
+
+/* ==========================================================================
+   Setup: category selection and catalog
+   ========================================================================== */
+
+.category-picker {
+  margin-block: 1.5rem;
+}
+
+.category-selection-title {
+  margin-block: 18px;
+}
+
+.category-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.category-options button {
+  min-height: 3.4rem;
+  padding: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.category-options button:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.category-options button.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.catalog-picker {
+  margin-block: 20px;
+  min-width: 0;
+}
+
+.catalog-search {
+  margin-bottom: 14px;
+}
+
+.catalog-group {
+  margin-block: 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.catalog-toggle {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: start;
+  background: var(--color-surface);
+  color: var(--color-text-bright);
+  border-radius: 0;
+  padding: 14px;
+  min-height: 52px;
+  box-shadow: none;
+}
+
+.catalog-toggle:not(:disabled):hover {
+  filter: none;
+  background: var(--color-surface-raised);
+}
+
+.catalog-toggle:not(:disabled):active {
+  transform: none;
+  box-shadow: none;
+}
+
+.catalog-chevron {
+  color: var(--color-accent);
+  flex: none;
+}
+
+.catalog-children {
+  padding: 12px;
+  min-width: 0;
+}
+
+/* Main categories (the top level only) match the board's category sections: the same card with a raised title bar
+   inside it. Nested subgroups keep the plain outlined style above. */
+.catalog-picker > .catalog-group {
+  margin-block: 12px;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  border-color: var(--color-border-subtle);
+  background: var(--background-card);
+  box-shadow: var(--shadow-card);
+}
+
+.catalog-picker > .catalog-group > .catalog-toggle {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  box-shadow: inset 0 1px 0 #ffffff12;
+  font-weight: 700;
+}
+
+.catalog-picker > .catalog-group > .catalog-toggle:not(:disabled):hover {
+  background: linear-gradient(180deg, #404147, var(--color-surface-raised));
+}
+
+.catalog-picker > .catalog-group > div > .catalog-children {
+  padding: 12px 4px 4px;
+}
+
+.catalog-children .catalog-group {
+  border-color: var(--color-border-strong);
+}
+
+.catalog-children:not(.category-options) > .category-leaf {
+  margin-block: 6px;
+  width: 100%;
+}
+
+.category-leaf {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  text-align: start;
+  font-weight: 600;
+  background: var(--color-surface);
+  color: var(--color-text-bright);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: none;
+}
+
+.category-leaf small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--text-xs);
+  margin-top: 7px;
+  color: var(--color-text-soft);
+}
+
+.category-leaf.planned:disabled {
+  opacity: .7;
+  border-style: dashed;
+}
+
+.category-leaf.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.catalog-breadcrumb {
+  font-size: var(--text-xs);
+  color: var(--color-text-soft);
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-search-result {
+  min-width: 0;
+  padding: 10px;
+  background: var(--color-sunken);
+  border-radius: var(--radius-md);
+}
+
+.catalog-search-result > .category-leaf {
+  height: calc(100% - 40px);
+}
+
+.catalog-search-result .category-leaf {
+  height: auto;
+}
+
+.catalog-results {
+  margin-block: 16px;
+}
+
+.catalog-picker bdi {
+  unicode-bidi: isolate;
+}
+
+.catalog-picker bdi[dir=auto] {
+  direction: revert;
+}
+
+.catalog-picker bdi[dir=ltr] {
+  direction: ltr;
+}
+
+.catalog-picker [hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   Legacy question media (older saved games only)
+   ========================================================================== */
+
+.media-preview {
+  display: grid;
+  width: min(100%, 440px);
+  padding: 0;
+  min-height: unset;
+  margin: 18px auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: none;
+  overflow: hidden;
+  color: var(--color-text-bright);
+}
+
+.media-preview img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+}
+
+.media-preview span {
+  display: block;
+  padding: 9px;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.media-error {
+  color: var(--color-danger-text);
+  background: var(--color-danger-surface);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+}
+
+.media-overlay:not([open]) {
+  display: none;
+}
+
+.media-overlay {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  color: var(--color-text-bright);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #08090bee;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  touch-action: none;
+}
+
+.media-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--color-card);
+}
+
+.media-toolbar button {
+  min-height: 44px;
+  padding: 9px 15px;
+  color: var(--color-text-bright);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: none;
+}
+
+.media-toolbar .media-close {
+  margin-inline-start: auto;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.media-stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  min-height: 0;
+}
+
+.media-stage img {
+  max-width: 95%;
+  max-height: 95%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  transform-origin: center center;
+}
+
+/* ==========================================================================
+   Breakpoints: 430px (small phones), 600px (phones), 900px (desktop)
+   ========================================================================== */
+
+@media (min-width: 600px) {
+  .setup-team-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .category-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .category-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* On a big screen the scores stay pinned while the board scrolls. */
+  .scoreboard {
+    position: sticky;
+    top: 8px;
+    z-index: 2;
+  }
+}
+
 @media (max-width: 600px) {
+  .container {
+    padding: 12px;
+  }
+  .card {
+    padding: 18px;
+  }
+  .hero {
+    padding: 44px 18px 30px;
+  }
+  .question {
+    margin: 20px auto;
+  }
+  .question h1 {
+    font-size: var(--text-lg);
+  }
+  .actions > button {
+    flex: 1 1 180px;
+  }
+  .home-actions > button {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .category {
+    padding: 10px;
+  }
+  .scoreboard {
+    gap: 8px;
+  }
+  .scoreboard .team {
+    padding: 12px;
+  }
+  .team {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "score" "freeze";
+  }
+  .team-score {
+    font-size: var(--text-xl);
+    text-align: start;
+  }
+  .category-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pick-trays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-banner-message {
+    font-size: var(--text-sm);
+  }
+  .setup-pick-actions button {
+    /* The two buttons fill the row evenly instead of hugging one side. */
+    flex: 1 1 140px;
+    padding-inline: 12px;
+  }
   .setup-step-button {
     flex-direction: column;
     gap: 4px;
     padding: 4px;
-    font-size: .8rem;
+    font-size: var(--text-xs);
+  }
+  /* The label sits under the number here, so centring the line on the whole step would drop it below the
+     circles. Pin it to the circle's middle instead: 4px button padding + half the 32px circle - half the 3px line. */
+  .setup-step {
+    align-items: flex-start;
+  }
+  .setup-step:first-child::after,
+  .setup-step:last-child::before {
+    margin-block-start: 18.5px;
   }
   .setup-page-actions {
     flex-direction: column;
   }
   .setup-page-actions button {
     width: 100%;
+  }
+  /* On phones "إظهار الإجابة" must never fall below the screen while the clock runs:
+     the question screens' buttons ride in a bar pinned to the bottom of the screen. */
+  .question-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 18px -18px -18px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: linear-gradient(180deg, #1f1f23d9, var(--color-card) 40%);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .question-actions > button:first-child {
+    flex-basis: 100%;
+  }
+  /* The other actions share one short row, so the bar never hides the timer. */
+  .question-actions > button:not(:first-child) {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 8px;
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 430px) {
+  .app-navbar {
+    gap: 10px;
+  }
+  .app-navbar .brand {
+    font-size: var(--text-md);
+  }
+  header .small {
+    display: none;
+  }
+  .color-swatches {
+    gap: 6px;
+  }
+  .question-teams {
+    gap: 8px;
+  }
+  .question-team-badge {
+    padding: 10px;
+    flex-basis: calc(50% - 8px);
+  }
+  .confirmation-modal {
+    padding: 20px;
+  }
+  .confirmation-actions {
+    grid-template-columns: 1fr;
+  }
+  .final-result .result-scoreboard {
+    gap: 10px;
+  }
+  .result-team-card {
+    padding: 16px 10px;
+  }
+  .final-result > h1 {
+    font-size: var(--text-xl);
+  }
+  .how-to-play-header {
+    flex-wrap: wrap;
+  }
+  .catalog-children {
+    padding: 9px;
+  }
+  .catalog-toggle {
+    gap: 8px;
+    padding: 12px;
+  }
+  .catalog-picker .category-options,
+  .catalog-children .catalog-children .category-options,
+  .catalog-results.category-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Hosts who turned motion off get every state change without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

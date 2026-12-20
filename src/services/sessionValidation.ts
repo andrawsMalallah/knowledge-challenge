@@ -118,7 +118,9 @@ function validateCategoriesAndTiles(session: Session): Set<string> {
 function validateActiveQuestion(session: Session, questionIds: Set<string>): void {
   const activeTile = () => session.tiles.find(tile => tile.question.id === session.activeId);
   if (session.activeId !== undefined && (!questionIds.has(session.activeId) || activeTile()?.completed)) invalid('السؤال النشط');
-  if (session.activePower !== undefined && (!isPower(session.activePower) || !isTeamId(session.activePowerTeam))) invalid('القوة الخاصة');
+  // The draft is the rule (see lifelines.available), so a selected power must be one its team drafted.
+  if (session.activePower !== undefined && (!isPower(session.activePower) || !isTeamId(session.activePowerTeam) ||
+      !teamPowers(session.teams[session.activePowerTeam]).includes(session.activePower))) invalid('القوة الخاصة');
   if (session.activePower === undefined && session.activePowerTeam !== undefined) invalid('صاحب القوة');
   if (session.activePower === 'gift' && session.activeId && activeTile()?.question.points !== 600) invalid('قيمة سؤال الهدية');
   if (['prequestion', 'question', 'scoring'].includes(session.phase) && !session.activeId) invalid('السؤال النشط مفقود');
@@ -146,6 +148,12 @@ function validateScoreRecords(session: Session, questionIds: Set<string>): void 
       const frozenTile = session.tiles.find(tile => tile.question.id === record.frozeQuestionId);
       if (!isTeamId(record.outcome) || !frozenTile?.frozen || frozenTile.owner === record.outcome) invalid('سجل النقاط');
     }
+  }
+  // Checked after the records, so a record naming the wrong question reports that first.
+  // A question is only ever frozen by a result that earned the bonus, in a match that has the bonus on.
+  const frozenByRecord = new Set(records.map(record => record.frozeQuestionId));
+  if (session.tiles.some(tile => tile.frozen && (session.freezeThreshold === undefined || !frozenByRecord.has(tile.question.id)))) {
+    invalid('سؤال مجمّد');
   }
 }
 

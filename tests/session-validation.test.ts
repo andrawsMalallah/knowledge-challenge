@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Session, TieQuestion } from '../src/types/game.ts';
 
 import { validateSession } from '../src/services/sessionValidation.ts';
-import { createTieState } from '../src/engine/tiebreaker.ts';
+import { beginTie, createTieState, endTieAsDraw, openTieQuestion } from '../src/engine/tiebreaker.ts';
 
 const CATEGORY_IDS = ['general/one', 'general/two', 'general/three', 'general/four'];
 
@@ -122,8 +122,29 @@ function frozenBoardSession(frozeQuestionIndex = 3): Session {
 
 test('accepts one frozen question per team, with the record that froze it', () => {
   const session = frozenBoardSession();
+  // Team B answered team A's 400 (tiles[2]) in the rebound, which froze team A's 200 (tiles[0]).
+  session.tiles[2] = { ...session.tiles[2], completed: true, outcome: 'B' };
   session.tiles[0] = { ...session.tiles[0], frozen: true };
+  session.history = [...session.history!, { questionId: session.tiles[2].question.id, outcome: 'B', before: { A: 200, B: 0 },
+    after: { A: 200, B: 400 }, turnBefore: 'A', corrected: false, frozeQuestionId: session.tiles[0].question.id }];
   assert.doesNotThrow(() => validateSession(session));
+});
+
+test('rejects a frozen question that no record froze, or in a match without the freeze bonus', () => {
+  const orphan = frozenBoardSession();
+  orphan.tiles[0] = { ...orphan.tiles[0], frozen: true };
+  assert.throws(() => validateSession(orphan), /سؤال مجمّد/);
+  const bonusOff = frozenBoardSession();
+  bonusOff.freezeThreshold = undefined;
+  assert.throws(() => validateSession(bonusOff), /سؤال مجمّد/);
+});
+
+test('rejects an active power its team did not draft', () => {
+  const drafted = withTeamA({ powers: ['risk', 'gift', 'steal'] });
+  assert.doesNotThrow(() => validateSession({ ...drafted, activePower: 'risk', activePowerTeam: 'A' }));
+  assert.throws(() => validateSession({ ...drafted, activePower: 'lockout', activePowerTeam: 'A' }), /القوة الخاصة/);
+  const legacy = withTeamA({ powers: undefined });
+  assert.throws(() => validateSession({ ...legacy, activePower: 'two-answers', activePowerTeam: 'A' }), /القوة الخاصة/);
 });
 
 test('accepts an old session with no history, no frozen questions and no threshold', () => {
@@ -163,4 +184,11 @@ test('accepts freeze thresholds 3, 4 and 5 and rejects anything else', () => {
   for (const freezeThreshold of [2, 6, 'off', '3']) {
     assert.throws(() => validateSession({ ...boardSession(), freezeThreshold } as unknown as Session), /مكافأة التجميد/);
   }
+});
+
+test('accepts a tiebreaker ended as a draw, with or without an open question', () => {
+  const completed = boardSession();
+  const tied: Session = { ...completed, phase: 'tie-intro', tiles: completed.tiles.map((tile) => ({ ...tile, completed: true, outcome: 'neither' })) };
+  assert.doesNotThrow(() => validateSession(endTieAsDraw(tied)));
+  assert.doesNotThrow(() => validateSession(endTieAsDraw(openTieQuestion(beginTie(tied, () => 0)))));
 });

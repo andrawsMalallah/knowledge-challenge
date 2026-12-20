@@ -46,22 +46,30 @@
 {#if game.activeId}
   <div class="pending-question"><ActionButton label="متابعة السؤال" onclick={onResumeQuestion}/></div>
 {/if}
+<!-- The turn team's card is lit; there is no "whose turn" label (user decision: the other team's disabled
+     tiles already show it). Under each name: its freeze progress. Powers are not listed here (user decision):
+     the powers panel below shows the turn team's. -->
 <div class="scoreboard">
   {#each TEAM_IDS as teamId}
     {@const team = game.teams[teamId]}
     {@const progress = freezeProgress(teamId)}
-    <div style:--team-color={team.color} class="team"><span>{team.name}</span><strong>{formatNumber(team.score)}</strong>
+    <div style:--team-color={team.color} class="team" class:team-turn={game.turn === teamId}
+      aria-current={game.turn === teamId ? 'true' : undefined}>
+      <span class="team-name">{team.name}</span>
+      <strong class="team-score"><bdi>{formatNumber(team.score)}</bdi></strong>
       {#if progress}<small class="freeze-progress">{progress}</small>{/if}
     </div>
   {/each}
 </div>
-<div class="turn card">دور الاختيار: <strong style:color={turnTeam.color}>{turnTeam.name}</strong></div>
-<details class="card powers">
-  <summary>القوى الخاصة</summary>
+<details class="card powers" open>
+  <summary>القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></summary>
   <div class="power-grid">
     {#each boardPowers as power}
       <button class:power-active={game.activePower === power} class="power-button" disabled={isPowerDisabled(power)}
+        aria-pressed={game.activePower === power && game.activePowerTeam === game.turn}
         onclick={() => onUsePower(power, game.turn)}>{POWER_LABELS[power]} {powerSuffix(power)}</button>
+    {:else}
+      <p class="muted">لا قوى متاحة على اللوحة لهذا الفريق.</p>
     {/each}
   </div>
   {#if game.activePower === 'gift'}<p class="power-notice">تم منح الفريق الآخر 200 نقطة مؤقتًا. اختر سؤالًا بقيمة 600 فقط.</p>{/if}
@@ -69,8 +77,9 @@
 <div class="board">
   {#each game.categories as category}
     <section class="category card">
-      <div class="category-banner"
-        style:background-image={category.image ? `linear-gradient(#12131688,#121316cc),url('${category.image}')` : undefined}>
+      <!-- Only a category with a picture gets the tall banner; the rest get a compact title bar. -->
+      <div class="category-banner" class:category-banner-image={!!category.image}
+        style:background-image={category.image ? `linear-gradient(#12131666,#121316e6),url('${category.image}')` : undefined}>
         <h2>{category.name}</h2>
       </div>
       <div class="tile-labels"><span>{game.teams.A.name}</span><span>{game.teams.B.name}</span></div>
@@ -89,8 +98,9 @@
     </section>
   {/each}
 </div>
+{#if game.lastRecord && game.activePower}<p class="hint">ألغِ القوة المختارة أولًا لتتمكن من التراجع عن آخر نتيجة.</p>{/if}
 <div class="actions">
-  {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo} disabled={busy}/>{/if}
+  {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo} disabled={busy || !!game.activePower}/>{/if}
   <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
 </div>

@@ -32,7 +32,7 @@
     <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}
       primaryLabel={game.activePower === 'steal' ? 'وقت الفريق الخاطف' : 'وقت الإجابة الأساسي'}/>
   {/if}
-  <div class="actions">
+  <div class="actions question-actions">
     <ActionButton label="إظهار الإجابة" onclick={onReveal} disabled={busy}/>
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   </div>

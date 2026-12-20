@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
   import QuestionCard from '../game/QuestionCard.svelte';
+  import QuestionTeams from '../game/QuestionTeams.svelte';
   import { available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
   import { opposite } from '../../engine/rules';
   import { categoryName } from '../../engine/sessionQueries';
@@ -18,14 +19,19 @@
   const stealDrafted = $derived(teamPowers(game.teams[stealingTeam]).includes('steal'));
 </script>
 
-<QuestionCard eyebrow="قبل عرض السؤال">
-  <h1>{categoryName(game, active.question.categoryId)} · {formatNumber(active.question.points)}</h1>
-  <p>سيتم كشف السؤال عند الضغط على الزر التالي.</p>
-  <div class="power-notice">{game.activePower ? `القوة النشطة: ${POWER_LABELS[game.activePower]}` : 'لا توجد قوة نشطة'}</div>
+<QuestionCard eyebrow="قبل عرض السؤال" extraClass="prequestion">
+  {#snippet beforeEyebrow()}
+    <QuestionTeams teams={game.teams} owner={active.owner}/>
+  {/snippet}
+  <h1 class="prequestion-title">
+    <span>{categoryName(game, active.question.categoryId)}</span>
+    <span class="points-badge"><bdi>{formatNumber(active.question.points)}</bdi> نقطة</span>
+  </h1>
+  {#if game.activePower}<div class="power-notice">القوة النشطة: {POWER_LABELS[game.activePower]} · {game.teams[game.activePowerTeam!].name}</div>{/if}
   {#if stealDrafted}
     <div class="power-grid">
       <button class="power-button" class:power-active={stealActive} disabled={!available(game, 'steal', stealingTeam) && !stealActive}
-        onclick={() => onUsePower('steal', stealingTeam)}>خطف السؤال — {game.teams[stealingTeam].name} {stealActive ? '(إلغاء)' : ''}</button>
+        aria-pressed={stealActive} onclick={() => onUsePower('steal', stealingTeam)}>خطف السؤال — {game.teams[stealingTeam].name} {stealActive ? '(إلغاء)' : ''}</button>
     </div>
   {/if}
   {#if stealActive}
@@ -34,8 +40,10 @@
   <div class="actions">
     <ActionButton label="عرض السؤال" onclick={onOpenQuestion} disabled={busy}/>
     <ActionButton label="العودة للوحة" secondary onclick={onBackToBoard}/>
-    <ActionButton label="إلغاء الاختيار" secondary onclick={onCancelSelection} disabled={busy || stealActive}/>
+    <ActionButton label="اختيار سؤال آخر" secondary onclick={onCancelSelection} disabled={busy || stealActive}/>
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
     <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
   </div>
+  <!-- The two ways back differ in what happens to this question, which the labels alone can't say. -->
+  <p class="hint">«العودة للوحة» يُبقي هذا السؤال محجوزًا لفريقه، و«اختيار سؤال آخر» يلغيه ويعيد القوة المختارة.</p>
 </QuestionCard>

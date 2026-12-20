@@ -19,12 +19,14 @@
 
   const totalPicks = $derived(powerPicks.A.length + powerPicks.B.length);
   const progressLabel = $derived(powerTurn
-    ? `${formatNumber(powerPicks[powerTurn].length)} من ${formatNumber(POWERS_PER_TEAM)} قوى`
-    : `${formatNumber(totalPicks)} قوى`);
+    ? `${formatNumber(powerPicks[powerTurn].length)} من ${formatNumber(POWERS_PER_TEAM)}`
+    : undefined);
+  /** The banner's down arrow jumps here once the picks are done. */
+  let pageActions = $state<HTMLElement>();
 </script>
 
 <DraftTurnBanner page="powers" complete={!powerTurn} teamName={powerTurn ? teams[powerTurn].name : undefined}
-  teamColor={powerTurn ? teams[powerTurn].color : undefined} {progressLabel}/>
+  teamColor={powerTurn ? teams[powerTurn].color : undefined} {progressLabel} jumpTarget={pageActions}/>
 <!-- Same toolbar and short labels as the categories page; each page's buttons act on that page only. -->
 <div class="setup-pick-actions">
   <ActionButton label="اختيار عشوائي" secondary onclick={onRandomize} disabled={busy}/>
@@ -32,7 +34,7 @@
 </div>
 <PowerDraft picks={powerPicks} {teams} turn={powerTurn} disabled={busy} onPick={onPickPower} onRemove={onRemovePowerPick}/>
 {#if tiebreakersTooFew}<p class="muted" role="status">لا يمكن إنشاء لعبة بعد: بنك الأسئلة الفاصلة غير كافٍ لعدد المحاولات المحدد.</p>{/if}
-<div class="setup-page-actions">
+<div class="setup-page-actions" bind:this={pageActions}>
   <ActionButton label="إنشاء اللعبة" onclick={onStart} disabled={busy || categoriesLoading || !!powerTurn || tiebreakersTooFew}/>
   <ActionButton label="رجوع للتصنيفات" onclick={onBack} secondary/>
 </div>

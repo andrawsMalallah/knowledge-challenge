@@ -10,7 +10,7 @@ import type { ConfirmationHandle, ConfirmationOptions } from '../types/confirmat
 import type { Outcome, Session } from '../types/game';
 
 export type Screen = 'home' | 'setup' | 'board' | 'prequestion' | 'question' | 'scoring' | 'correction'
-  | 'tie-intro' | 'tie-ready' | 'tie-question' | 'tie-scoring' | 'tie-correction' | 'result';
+  | 'tie-intro' | 'tie-ready' | 'tie-question' | 'tie-scoring' | 'tie-correction' | 'result' | 'how-to-play';
 export type ControlState = 'checking' | 'owner' | 'read-only' | 'unsupported';
 
 export interface QuestionHistoryModalHandle {
@@ -36,8 +36,10 @@ export class AppState {
   /** Resolves when the open confirmation closes; preparation waits for it before saving. */
   confirmationFinished: Promise<void> = Promise.resolve();
 
-  /** Home-screen summary of the saved game, e.g. "team A × team B · 3 / 36". */
+  /** Home-screen summary of the saved game: the two team names, e.g. "team A × team B"; empty when nothing is saved. */
   savedSummary = $state('');
+  /** How far the saved match has got, shown as a bar under the summary. */
+  savedProgress = $state<{ completed: number; total: number }>();
   preparationAvailable = $state(false);
   usedQuestionCount = $state(0);
   usedQuestionIds = $state.raw<string[]>([]);
@@ -69,6 +71,7 @@ export class AppState {
     this.game = null;
     this.pendingSave = null;
     this.savedSummary = '';
+    this.savedProgress = undefined;
     this.preparationAvailable = false;
     this.selectedOutcome = undefined;
     this.lastTick = 0;
