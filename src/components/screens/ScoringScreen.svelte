@@ -1,7 +1,6 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
   import AnswerReveal from '../game/AnswerReveal.svelte';
-  import LegacyQuestionImage from '../game/LegacyQuestionImage.svelte';
   import OutcomeChoices, { teamOutcomeOptions } from '../game/OutcomeChoices.svelte';
   import FrozenQuestionReveal from '../game/FrozenQuestionReveal.svelte';
   import QuestionCard from '../game/QuestionCard.svelte';
@@ -10,9 +9,9 @@
   import { allowedOutcomes } from '../../engine/rules';
   import type { Outcome, Power, Session, Tile } from '../../types/game';
 
-  let { game, active, busy, selectedOutcome, onSelectOutcome, onMediaOpenChange, onConfirm }: {
+  let { game, active, busy, selectedOutcome, onSelectOutcome, onConfirm }: {
     game: Session; active: Tile; busy: boolean; selectedOutcome: Outcome | undefined;
-    onSelectOutcome: (outcome: Outcome) => void; onMediaOpenChange: (open: boolean) => void; onConfirm: () => void;
+    onSelectOutcome: (outcome: Outcome) => void; onConfirm: () => void;
   } = $props();
 
   /** Reminds the host how the active power changes scoring before they confirm. */
@@ -31,8 +30,7 @@
     <QuestionTeams teams={game.teams} owner={active.owner}/>
   {/snippet}
   <FrozenQuestionReveal tile={active} teams={game.teams}/>
-  <h1>{active.question.question}</h1>
-  <LegacyQuestionImage question={active.question} onOpenChange={onMediaOpenChange}/>
+  <!-- Only the answer here (user decision): the question was already read on the previous screen. -->
   <AnswerReveal answer={active.question.answer}/>
   {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{POWER_SCORING_HINTS[game.activePower]}</div>{/if}
   <h2>من أجاب بشكل صحيح؟</h2>

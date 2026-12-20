@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { AppState } from '../../app/appState.svelte';
   import type { GameActions } from '../../app/gameActions.svelte';
   import type { SavedDataController } from '../../app/savedDataController.svelte';
@@ -34,14 +35,18 @@
   const onEndAsDraw = () => actions.endTiebreakerAsDraw();
   const onUndo = () => actions.requestRegularCorrection();
   const onTieUndo = () => actions.requestTieCorrection();
+  // Every new screen opens at its top, so a page scrolled halfway on the previous one doesn't show its middle.
+  // The board is the exception: trackBoardScroll restores where the host left it.
+  $effect(() => {
+    if (app.screen === 'board') return;
+    void tick().then(() => window.scrollTo(0, 0));
+  });
   // The guide is reached only from Home and goes back there; it never touches the saved match.
   function openHowToPlay(): void {
     app.screen = 'how-to-play';
-    window.scrollTo(0, 0);
   }
   function leaveHowToPlay(): void {
     app.screen = 'home';
-    window.scrollTo(0, 0);
   }
 </script>
 
@@ -77,7 +82,7 @@
 {:else if app.screen === 'question' && game && active}
   <QuestionScreen {game} {active} busy={app.busy} {onToggleTimer} {onMediaOpenChange} onReveal={() => actions.revealAnswer()} {onHome}/>
 {:else if app.screen === 'scoring' && game && active}
-  <ScoringScreen {game} {active} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome} {onMediaOpenChange}
+  <ScoringScreen {game} {active} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome}
     onConfirm={() => actions.confirmOutcome()}/>
 {:else if app.screen === 'tie-intro' && game?.tie}
   <TieIntroScreen {game} tie={game.tie} onBegin={() => actions.beginTiebreaker()} {onEndAsDraw} {onUndo} {onHome}/>
@@ -87,7 +92,7 @@
   <TieQuestionScreen {game} tie={game.tie} busy={app.busy} {onToggleTimer} {onMediaOpenChange}
     onReveal={() => actions.revealTieAnswer()} onBackToPreparation={() => actions.leaveTieQuestion()} {onEndAsDraw} {onUndo}/>
 {:else if app.screen === 'tie-scoring' && game?.tie}
-  <TieScoringScreen {game} tie={game.tie} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome} {onMediaOpenChange}
+  <TieScoringScreen {game} tie={game.tie} busy={app.busy} selectedOutcome={app.selectedOutcome} {onSelectOutcome}
     onConfirm={() => actions.confirmTieOutcome()} {onEndAsDraw}/>
 {:else if app.screen === 'tie-correction' && game?.tie?.correction}
   <TieCorrectionScreen {game} tie={game.tie} busy={app.busy} onSelectOutcome={outcome => actions.selectTieCorrection(outcome)}

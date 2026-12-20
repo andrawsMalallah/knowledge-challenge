@@ -981,10 +981,13 @@ footer {
   text-align: center;
 }
 
+/* The question text reads from the right like the rest of the page (user decision); the card's badges,
+   timer and buttons stay centred. */
 .question h1 {
   font-size: var(--text-xl);
   line-height: 1.8;
   margin: .5em 0;
+  text-align: start;
 }
 
 .prequestion-title {
@@ -1037,8 +1040,8 @@ footer {
 
 .timer-ring {
   position: relative;
-  width: 156px;
-  height: 156px;
+  width: 128px;
+  height: 128px;
   margin: 24px auto 18px;
   color: var(--color-accent);
   border-radius: 50%;

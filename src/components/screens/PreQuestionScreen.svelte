@@ -19,7 +19,8 @@
   const stealDrafted = $derived(teamPowers(game.teams[stealingTeam]).includes('steal'));
 </script>
 
-<QuestionCard eyebrow="قبل عرض السؤال" extraClass="prequestion">
+<!-- No eyebrow line here (user decision): the category and points title says enough. -->
+<QuestionCard extraClass="prequestion">
   {#snippet beforeEyebrow()}
     <QuestionTeams teams={game.teams} owner={active.owner}/>
   {/snippet}
@@ -44,6 +45,4 @@
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
     <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
   </div>
-  <!-- The two ways back differ in what happens to this question, which the labels alone can't say. -->
-  <p class="hint">«العودة للوحة» يُبقي هذا السؤال محجوزًا لفريقه، و«اختيار سؤال آخر» يلغيه ويعيد القوة المختارة.</p>
 </QuestionCard>
