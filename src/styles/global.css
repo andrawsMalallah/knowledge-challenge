@@ -679,6 +679,24 @@ footer {
   margin-bottom: 16px;
 }
 
+/* The board's scores stay pinned at the top while the board scrolls, on phones as well as big screens (user
+   decision). A blurred strip behind them (like the question's bottom bar) keeps the board from showing through the
+   gap between the two panels and above them. */
+.board-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-block: -8px 16px;
+  padding-top: 8px;
+  background: color-mix(in srgb, var(--color-page) 85%, #ffffff00);
+  backdrop-filter: blur(8px);
+}
+
+.board-pinned .scoreboard {
+  margin-bottom: 0;
+  padding-bottom: 8px;
+}
+
 /* Name and freeze progress stack at the start; the score sits beside them at the end. */
 .team {
   position: relative;
@@ -737,14 +755,15 @@ footer {
   font-weight: 600;
 }
 
-/* The "continue question" bar stays in view while the host looks around the board. */
+/* The "continue question" button floats at the bottom of the window (not the page) while the host looks around
+   the board (user decision), clear of the phone's home bar. */
 .pending-question {
   position: sticky;
-  top: 8px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
   display: flex;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-top: 16px;
 }
 
 /* ==========================================================================
@@ -1027,7 +1046,9 @@ footer {
   color: var(--color-steal);
 }
 
-.timer-ring.paused {
+/* Paused: the ring and its number both go gray (user decision), the only sign it is stopped. */
+.timer-ring.paused,
+.timer-ring.paused bdi {
   color: var(--color-paused);
 }
 
@@ -1041,22 +1062,20 @@ footer {
   50% { transform: scale(1.12); }
 }
 
-/* Pause/resume in the question's bottom bar: a small icon square (user decision), gray like Home while the clock
-   runs and green ("go") while paused, so it never looks like the gold "إظهار الإجابة". */
-.question-actions > .timer-toggle {
-  flex: 0 0 auto;
-  width: 56px;
-  min-width: 0;
+/* The ring itself pauses and resumes the clock (user decision: no separate pause button), so as a button it drops
+   the gold fill, padding and press nudge every other button gets and keeps the ring's own look. */
+.timer-ring-button {
+  display: block;
   padding: 0;
-  display: inline-grid;
-  place-items: center;
+  min-height: 0;
 }
 
-.question-actions > .timer-toggle.timer-toggle-paused,
-.question-actions > .timer-toggle.timer-toggle-paused:not(:disabled):hover {
-  color: var(--color-success);
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+.timer-ring-button:not(:disabled):active {
+  transform: scale(.96);
+}
+
+.timer-ring-button:disabled {
+  cursor: default;
 }
 
 /* ==========================================================================
@@ -2334,12 +2353,6 @@ footer {
   .category-options {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  /* On a big screen the scores stay pinned while the board scrolls. */
-  .scoreboard {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-  }
 }
 
 @media (max-width: 600px) {
@@ -2439,11 +2452,6 @@ footer {
   .question-actions > button:not(:first-child) {
     flex: 1 1 0;
     padding-inline: 12px;
-  }
-  /* …except the timer's icon square, which keeps its own small width. */
-  .question-actions > button.timer-toggle {
-    flex: 0 0 56px;
-    padding: 0;
   }
 }
 

@@ -4,7 +4,7 @@
   import ChevronIcon from '../ui/ChevronIcon.svelte';
   import { freezeStatus } from '../../engine/freezeBonus';
   import { ALL_POWERS, available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
-  import { tiers } from '../../engine/rules';
+  import { opposite, tiers } from '../../engine/rules';
   import { formatNumber } from '../../services/formatting';
   import type { Category, Power, Session, TeamId, Tier } from '../../types/game';
 
@@ -19,15 +19,23 @@
   /** The turn team's drafted powers, minus Steal, which is chosen after a tile is selected. Kept in draft-card order. */
   const boardPowers = $derived(ALL_POWERS.filter(power => power !== 'steal' && teamPowers(turnTeam).includes(power)));
 
-  /** The scoreboard line under each team; none when the match was created with the bonus off, or once the
-   * frozen question has been played and the bonus is used up. Which question is frozen stays secret (user decision). */
-  function freezeProgress(teamId: TeamId): string | undefined {
+  /** The freeze line under a team is the threat against that team (user decision): a countdown of the other team's
+   * correct answers still needed to freeze one of this team's questions, then "مُجمَّد" once one is frozen. None when
+   * the bonus is off, once the frozen question has been played, or when the freeze was earned with nothing left to
+   * freeze. Which question is frozen stays secret (user decision). */
+  function freezeWarning(teamId: TeamId): string | undefined {
     if (!game.freezeThreshold) return;
-    const status = freezeStatus(game, teamId);
-    if (status.played) return;
-    if (status.earned) return '❄️ تم التجميد';
-    if (status.lost) return '❄️ لا أسئلة متبقية';
-    return `❄️ ${formatNumber(status.count)} من ${formatNumber(game.freezeThreshold)}`;
+    const freezer = freezeStatus(game, opposite(teamId));
+    if (freezer.played || freezer.lost) return;
+    if (freezer.earned) return '❄️ مُجمَّد';
+    return `❄️ ${questionsLeftLabel(game.freezeThreshold - freezer.count)} حتى التجميد`;
+  }
+
+  /** Arabic counts the noun differently for one, two and three or more (up to the highest threshold, 5). */
+  function questionsLeftLabel(questionsLeft: number): string {
+    if (questionsLeft === 1) return 'سؤال واحد';
+    if (questionsLeft === 2) return 'سؤالان';
+    return `${formatNumber(questionsLeft)} أسئلة`;
   }
 
   function tileFor(category: Category, points: Tier, owner: TeamId) {
@@ -46,23 +54,23 @@
   }
 </script>
 
-{#if game.activeId}
-  <div class="pending-question"><ActionButton label="متابعة السؤال" onclick={onResumeQuestion}/></div>
-{/if}
-<!-- The turn team's card is lit; there is no "whose turn" label (user decision: the other team's disabled
-     tiles already show it). Under each name: its freeze progress. Powers are not listed here (user decision):
-     the powers panel below shows the turn team's. -->
-<div class="scoreboard">
-  {#each TEAM_IDS as teamId}
-    {@const team = game.teams[teamId]}
-    {@const progress = freezeProgress(teamId)}
-    <div style:--team-color={team.color} class="team" class:team-turn={game.turn === teamId}
-      aria-current={game.turn === teamId ? 'true' : undefined}>
-      <span class="team-name">{team.name}</span>
-      <strong class="team-score"><bdi>{formatNumber(team.score)}</bdi></strong>
-      {#if progress}<small class="freeze-progress">{progress}</small>{/if}
-    </div>
-  {/each}
+<!-- Pinned to the top while the board scrolls (user decision). -->
+<div class="board-pinned">
+  <!-- The turn team's card is lit; there is no "whose turn" label (user decision: the other team's disabled
+       tiles already show it). Under each name: how close the other team is to freezing one of its questions. Powers are not listed here (user decision):
+       the powers panel below shows the turn team's. -->
+  <div class="scoreboard">
+    {#each TEAM_IDS as teamId}
+      {@const team = game.teams[teamId]}
+      {@const freezeLine = freezeWarning(teamId)}
+      <div style:--team-color={team.color} class="team" class:team-turn={game.turn === teamId}
+        aria-current={game.turn === teamId ? 'true' : undefined}>
+        <span class="team-name">{team.name}</span>
+        <strong class="team-score"><bdi>{formatNumber(team.score)}</bdi></strong>
+        {#if freezeLine}<small class="freeze-progress">{freezeLine}</small>{/if}
+      </div>
+    {/each}
+  </div>
 </div>
 <details class="card powers" bind:open={powersOpen}>
   <summary><ChevronIcon expanded={powersOpen}/>القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></summary>
@@ -107,3 +115,8 @@
   <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
 </div>
+<!-- Last in the page on purpose: it floats at the bottom of the window while the board scrolls (user decision), and
+     at the very end it settles below the board's buttons instead of covering them. -->
+{#if game.activeId}
+  <div class="pending-question"><ActionButton label="متابعة السؤال" onclick={onResumeQuestion}/></div>
+{/if}

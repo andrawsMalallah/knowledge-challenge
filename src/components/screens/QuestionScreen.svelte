@@ -4,7 +4,6 @@
   import QuestionCard from '../game/QuestionCard.svelte';
   import QuestionTeams from '../game/QuestionTeams.svelte';
   import TimerRing from '../game/TimerRing.svelte';
-  import TimerToggleButton from '../game/TimerToggleButton.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
   import { categoryName, firstResponder } from '../../engine/sessionQueries';
   import { formatNumber } from '../../services/formatting';
@@ -30,12 +29,11 @@
     <p class="muted">السؤال مغلق: لا فرصة للفريق الآخر في هذا السؤال.</p>
   {/if}
   {#if game.timerEnabled && game.timer}
-    <TimerRing timer={game.timer}
+    <TimerRing timer={game.timer} onToggle={onToggleTimer} disabled={busy}
       primaryLabel={game.activePower === 'steal' ? 'وقت الفريق الخاطف' : 'وقت الإجابة الأساسي'}/>
   {/if}
   <div class="actions question-actions">
     <ActionButton label="إظهار الإجابة" onclick={onReveal} disabled={busy}/>
-    {#if game.timerEnabled && game.timer}<TimerToggleButton timer={game.timer} onToggle={onToggleTimer} disabled={busy}/>{/if}
     <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   </div>
 </QuestionCard>

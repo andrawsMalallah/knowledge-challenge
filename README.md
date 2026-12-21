@@ -56,7 +56,7 @@ The teams take turns. On its turn, a team picks one of **its own** remaining que
 ## Playing a question
 
 1. The team picks a question; the host presses **Show question** (عرض السؤال) and reads it out.
-2. With the timer on, the choosing team has **60 seconds** to answer. If they don't get it, the other team gets **15 seconds** to try. The timer can be paused at any time.
+2. With the timer on, the choosing team has **60 seconds** to answer. If they don't get it, the other team gets **15 seconds** to try. Tap the timer (the ring or its number) to pause it at any time, and tap it again to resume.
 3. The host presses **Show answer** (إظهار الإجابة). This can be done at any moment, for example as soon as a team answers. When time runs out the answer appears automatically, but nothing is scored yet.
 4. The host chooses who answered correctly: one of the teams, or **Neither** (لا أحد), then presses **Confirm result** (تأكيد النتيجة).
 
@@ -84,7 +84,7 @@ The freeze bonus (مكافأة التجميد) rewards a team for answering the 
 - When a team reaches the number chosen in setup (3 by default), **one of the other team's remaining questions is frozen at random**. Which question is frozen is kept secret: nothing marks it on the board or while the question is asked. When its answer is shown (إظهار الإجابة), the screen turns icy and announces that the question was frozen, and by which team.
 - On a frozen question, **its owner can't gain points**: a correct answer earns nothing (with Risk, Gift or Steal too). Losses still apply, so a failed Risk still costs points. The other team scores normally if it answers. Powers can still be used on it.
 - Each team can earn the freeze **once per match**. If the other team has no questions left when the bonus is earned, it is lost.
-- Under each team's score, ❄️ shows its progress (for example 2 of 3), then "تم التجميد" once it has frozen a question, or "لا أسئلة متبقية" if the bonus was lost. Once the frozen question has been played, the line disappears.
+- Under each team's score, ❄️ counts down how many more correct answers the **other** team needs to freeze one of this team's questions (for example "سؤالان حتى التجميد"), then shows "مُجمَّد" once one of its questions is frozen. The line disappears once the frozen question has been played, or if the other team reached the number when this team had no questions left.
 - [Fixing a mistake](#fixing-a-mistake) recalculates the bonus. If the corrected result no longer reaches the number, the freeze is removed; a correction that changes nothing keeps the same frozen question.
 - Choose **إيقاف** in setup to play without it. Matches saved before the bonus existed play without it.
 
