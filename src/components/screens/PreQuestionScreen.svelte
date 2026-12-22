@@ -36,7 +36,7 @@
     </div>
   {/if}
   {#if stealActive}
-    <p class="muted">تم قفل السؤال. الفريق الخاطف يجيب أولًا. إذا أخطأ وأجاب صاحب السؤال إجابة صحيحة، يحصل صاحب السؤال على قيمة السؤال مع 200 نقطة إضافية.</p>
+    <p class="muted">الفريق الخاطف يجيب أولًا.</p>
   {/if}
   <div class="actions">
     <ActionButton label="عرض السؤال" onclick={onOpenQuestion} disabled={busy}/>

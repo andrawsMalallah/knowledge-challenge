@@ -21,13 +21,21 @@ function categoryFromNode(node: CategoryNode): Category {
 export function playableCategories(catalog: CategoryCatalog): Category[] {
   return catalog.nodes.filter(node=>node.kind==='topic' && node.isPlayable).map(categoryFromNode);
 }
+/** Shorter searches match most of the catalog, so nothing is searched until this many letters are typed. */
+const MIN_SEARCH_LETTERS = 3;
+/** Spelling differences that shouldn't hide a match: diacritics, tatweel and the forms of alef. */
+const normalizeSearch = (text: string) => text.normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').trim();
+/** What a search actually looks for, or '' while too little is typed. */
+export function searchTerm(query: string): string {
+  const term = normalizeSearch(query);
+  return term.length < MIN_SEARCH_LETTERS ? '' : term;
+}
 export function searchCatalog(catalog: CategoryCatalog, query: string): {node:CategoryNode;path:string[]}[] {
-  const normalize=(text:string)=>text.normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').trim();
-  const term=normalize(query);
+  const term=searchTerm(query);
   if (!term) return [];
   const parents=new Map(catalog.nodes.filter(node=>node.kind==='group').map(node=>[node.id,node.name]));
   return catalog.nodes.filter(node=>node.kind==='topic').flatMap(node=>{
     const path=node.parentId ? [parents.get(node.parentId)!] : [];
-    return normalize([...path,node.name].join(' ')).includes(term) ? [{node,path}] : [];
+    return normalizeSearch([...path,node.name].join(' ')).includes(term) ? [{node,path}] : [];
   });
 }

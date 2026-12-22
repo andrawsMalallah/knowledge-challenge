@@ -56,19 +56,20 @@
   }
 
   .shootout-team {
+    /* Anchors the pulsing halo (see .shootout-team-turn::after in global.css). */
+    position: relative;
     min-width: 0;
     background: var(--color-surface);
-    /* 3px top stripe, as on the board's score cards, so the shared turn-glow animation below lines up with it. */
+    /* 3px top stripe, as on the board's score cards. */
     box-shadow: inset 0 3px 0 var(--team-color);
     border-radius: var(--radius-md);
     padding: 14px;
   }
 
-  /* Same pulsing glow as the board's .team-turn; turn-glow is the global keyframes in global.css. */
+  /* Same glow as the board's .team-turn; the pulse on top of it lives in global.css. */
   .shootout-team-turn {
     box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
       0 0 32px -6px color-mix(in srgb, var(--team-color) 80%, #ffffff00);
-    animation: turn-glow 2.6s ease-in-out infinite;
   }
 
   .shootout-attempts {

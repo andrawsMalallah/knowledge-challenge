@@ -12,7 +12,16 @@ export const POWER_LABELS: Record<Power, string> = {
   lockout: 'إغلاق السؤال', 'two-answers': 'إجابتان'
 };
 
-/** One-line rules shown on the setup draft cards. */
+/** A few words for the setup draft cards (user decision: the full rules live in the how-to-play guide). */
+export const POWER_SUMMARIES: Record<Power, string> = {
+  risk: 'الصح يضاعف، والخطأ يخصم.',
+  gift: 'على 600: للخصم 200، ولكم 1200 إن أصبتم.',
+  steal: 'أجيبوا أولًا عن سؤال الخصم.',
+  lockout: 'لا فرصة للخصم.',
+  'two-answers': 'إجابتان، تكفي واحدة.'
+};
+
+/** The rules as the how-to-play guide words them. */
 export const POWER_DESCRIPTIONS: Record<Power, string> = {
   risk: 'ضاعف نقاط السؤال عند الإجابة الصحيحة، واخسر قيمته عند الخطأ.',
   gift: 'على سؤال 600: يحصل الخصم على 200 فورًا، وتربح 1200 إن أجبت صحيحًا.',

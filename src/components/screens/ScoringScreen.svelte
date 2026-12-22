@@ -7,24 +7,15 @@
   import QuestionTeams from '../game/QuestionTeams.svelte';
   import { POWER_LABELS } from '../../engine/lifelines';
   import { allowedOutcomes } from '../../engine/rules';
-  import type { Outcome, Power, Session, Tile } from '../../types/game';
+  import type { Outcome, Session, Tile } from '../../types/game';
 
   let { game, active, busy, selectedOutcome, onSelectOutcome, onConfirm }: {
     game: Session; active: Tile; busy: boolean; selectedOutcome: Outcome | undefined;
     onSelectOutcome: (outcome: Outcome) => void; onConfirm: () => void;
   } = $props();
-
-  /** Reminds the host how the active power changes scoring before they confirm. */
-  const POWER_SCORING_HINTS: Record<Power, string> = {
-    risk: ' — مضاعفة النقاط عند النجاح، وخصم قيمة السؤال عند عدم النجاح',
-    gift: ' — 200 نقطة مُنحت مسبقًا، والمكافأة تعتمد على الإجابة',
-    steal: ' — الفريق الخاطف أجاب أولًا',
-    lockout: ' — السؤال مغلق: لا يحصل الفريق الآخر على نقاط',
-    'two-answers': ' — تُحتسب صحيحة إذا كانت إحدى الإجابتين صحيحة'
-  };
 </script>
 
-<!-- A frozen question is revealed only here, after "إظهار الإجابة": the card frosts over and the banner says who froze it. -->
+<!-- A frozen question is revealed only here, after "إظهار الإجابة": the card frosts over under the freeze banner. -->
 <!-- No eyebrow line here (user decision): the answer box speaks for itself. -->
 <QuestionCard extraClass={active.frozen ? 'question-frozen' : undefined}>
   {#snippet beforeEyebrow()}
@@ -33,7 +24,7 @@
   <FrozenQuestionReveal tile={active} teams={game.teams}/>
   <!-- Only the answer here (user decision): the question was already read on the previous screen. -->
   <AnswerReveal answer={active.question.answer}/>
-  {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}{POWER_SCORING_HINTS[game.activePower]}</div>{/if}
+  {#if game.activePower}<div class="power-notice">{POWER_LABELS[game.activePower]}</div>{/if}
   <h2>من أجاب بشكل صحيح؟</h2>
   <OutcomeChoices options={teamOutcomeOptions(game.teams, allowedOutcomes(game.activePower, game.activePowerTeam))} selected={selectedOutcome} onSelect={onSelectOutcome}/>
   <div class="confirm-score-action"><ActionButton label="تأكيد النتيجة" onclick={onConfirm} disabled={!selectedOutcome || busy}/></div>

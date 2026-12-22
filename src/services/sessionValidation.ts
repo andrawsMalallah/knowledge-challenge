@@ -1,5 +1,5 @@
 import type { Power, ScoreRecord, Session, TieBreakerState } from '../types/game';
-import { FREEZE_THRESHOLD_OPTIONS, POWERS_PER_TEAM } from '../config/gameConfig';
+import { CATEGORY_COUNT_OPTIONS, FREEZE_THRESHOLD_OPTIONS, POWERS_PER_TEAM } from '../config/gameConfig';
 import { ALL_POWERS, teamPowers } from '../engine/lifelines';
 import { allowedOutcomes } from '../engine/rules';
 import { validOptionalExplanation } from '../engine/questionContent';
@@ -83,7 +83,7 @@ function validateHeaderAndTeams(session: Session): void {
 
 /** Returns the IDs of all regular questions, used by later checks. */
 function validateCategoriesAndTiles(session: Session): Set<string> {
-  if (!Array.isArray(session.categories) || ![4, 6, 8].includes(session.categories.length) ||
+  if (!Array.isArray(session.categories) || !(CATEGORY_COUNT_OPTIONS as readonly number[]).includes(session.categories.length) ||
       session.categories.some(category => !isObject(category) || !isNonEmptyText(category.id) || !isNonEmptyText(category.name) || !isValidImage(category.image)) ||
       new Set(session.categories.map(category => category.id)).size !== session.categories.length) invalid('التصنيفات');
   if (!Array.isArray(session.tiles) || session.tiles.length !== session.categories.length * 6) invalid('عدد الأسئلة');

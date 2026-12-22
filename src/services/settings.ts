@@ -1,6 +1,7 @@
 /** Small non-authoritative UI preferences. Game progress remains in IndexedDB. */
 import {
-  DEFAULT_FREEZE_THRESHOLD, DEFAULT_TEAM_NAMES, FREEZE_THRESHOLD_OPTIONS, POWERS_PER_TEAM, type FreezeThreshold
+  CATEGORY_COUNT_OPTIONS, DEFAULT_FREEZE_THRESHOLD, DEFAULT_TEAM_NAMES, FREEZE_THRESHOLD_OPTIONS, POWERS_PER_TEAM,
+  type CategoryCount, type FreezeThreshold
 } from '../config/gameConfig';
 import { ALL_POWERS } from '../engine/lifelines';
 import type { PowerPicks } from '../engine/setupDraft';
@@ -13,7 +14,7 @@ export interface SetupPreferences {
   teamBColor: string;
   timerEnabled: boolean;
   tieLimit: number;
-  categoryCount: 4 | 6 | 8;
+  categoryCount: CategoryCount;
   categoryIds: string[];
   /** The power draft in progress; missing in preferences saved before the draft existed. */
   powerPicks?: PowerPicks;
@@ -53,7 +54,7 @@ export function loadSetupPreferences(): SetupPreferences | undefined {
         typeof stored.teamBColor !== 'string' || !COLOR.test(stored.teamBColor) ||
         stored.teamAColor === stored.teamBColor || typeof stored.timerEnabled !== 'boolean' ||
         !Number.isInteger(stored.tieLimit) || (stored.tieLimit as number) < 1 || (stored.tieLimit as number) > 5 ||
-        ![4, 6, 8].includes(stored.categoryCount as number) || !Array.isArray(stored.categoryIds) ||
+        !(CATEGORY_COUNT_OPTIONS as readonly number[]).includes(stored.categoryCount as number) || !Array.isArray(stored.categoryIds) ||
         stored.categoryIds.length > 8 || stored.categoryIds.some(id => typeof id !== 'string' || !CATEGORY_ID.test(id)) ||
         new Set(stored.categoryIds).size !== stored.categoryIds.length) return;
     // Select supported fields so retired preferences are dropped on the next save.

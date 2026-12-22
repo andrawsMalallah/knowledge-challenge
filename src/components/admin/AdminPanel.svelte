@@ -201,7 +201,7 @@
   }
 
   .file-row small {
-    color: #b0b0bb;
+    color: var(--color-text-muted);
     text-align: right;
   }
 

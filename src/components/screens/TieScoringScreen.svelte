@@ -18,7 +18,6 @@
 <QuestionCard eyebrow="حسم السؤال الفاصل">
   <!-- Only the answer here, as on the regular answer screen (user decision). -->
   <AnswerReveal answer={currentQuestion?.answer ?? ''}/>
-  <p class="muted">{isShootout ? 'يجيب صاحب المحاولة فقط. ' : ''}لا تتغير النقاط الأصلية.</p>
   <OutcomeChoices options={isShootout ? attemptOutcomeOptions(tieStarter(tie)) : teamOutcomeOptions(game.teams)}
     selected={selectedOutcome} onSelect={onSelectOutcome}/>
   <div class="actions">

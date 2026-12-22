@@ -14,6 +14,7 @@
    - Motion answers the host's actions (pressing, revealing, confirming); the
      only ambient motion is the turn team's glow, and both stop under
      prefers-reduced-motion.
+   - Hover styles go inside @media (hover: hover): a phone keeps a tapped button in :hover.
    ========================================================================== */
 
 /* ==========================================================================
@@ -22,14 +23,14 @@
 
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
-  src: url('/fonts/IBMPlexSansArabic-Regular.ttf') format('truetype');
+  src: url('/fonts/IBMPlexSansArabic-Regular.woff2') format('woff2');
   font-weight: 400 600;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
-  src: url('/fonts/IBMPlexSansArabic-Bold.ttf') format('truetype');
+  src: url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');
   font-weight: 650 900;
   font-display: swap;
 }
@@ -39,32 +40,33 @@
    ========================================================================== */
 
 :root {
-  /* ---- Stage colours: charcoal grey room, flat panels ---- */
+  /* ---- Colours: a plain charcoal page and flat panels, with no lights or glows (user decision) ---- */
   /* page background (also the browser theme colour in index.html) */
-  --color-page: #121316;
-  /* the stage light behind the page */
-  --color-page-glow: #2c2c32;
+  --color-page: #0d0e11;
   /* cards and panels */
-  --color-card: #1f1f23;
-  /* fill of every uncoloured button, plus answer boxes (inputs stay --color-sunken) */
-  --color-surface: #292a2d;
+  --color-card: #202127;
+  /* fill of every uncoloured button, plus answer boxes (inputs and the setup's number buttons use --color-field) */
+  --color-surface: #2d2f37;
   /* a control under the pointer, or a panel inside a raised panel */
-  --color-surface-raised: #35363b;
+  --color-surface-raised: #3c3f49;
   /* sunken slots: played tiles, progress tracks, timer track */
-  --color-sunken: #18181b;
+  --color-sunken: #141519;
+  /* text inputs and the setup's number buttons: a soft dark gray with a quiet edge, not black (user decision) */
+  --color-field: #22242b;
+  --color-field-border: #50535f;
   /* quiet borders on cards and trays */
-  --color-border-subtle: #3a3a42;
+  --color-border-subtle: #3b3d47;
   /* borders on selectable options and secondary buttons */
-  --color-border-strong: #52525b;
+  --color-border-strong: #6e7180;
 
   /* ---- Text ---- */
-  --color-text: #f5f5f5;
+  --color-text: #f4f4f6;
   /* emphasized headings */
   --color-text-bright: #ffffff;
   /* secondary text and counts (AA on every surface) */
   --color-text-soft: #d4d4d8;
   /* hints and labels; 6:1 on --color-surface */
-  --color-text-muted: #a8a8b3;
+  --color-text-muted: #b0b2be;
 
   /* ---- Gold: primary buttons, focus rings, selection ----
      Matte on purpose (user decision): solid fills, no gradients or gold glows. */
@@ -122,6 +124,8 @@
   color: var(--color-text);
   background: var(--color-page);
   font-synthesis: none;
+  /* Scrollbars, checkboxes and the search box's clear button draw in their dark style. */
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -137,16 +141,10 @@ html {
   direction: rtl;
 }
 
-/* The stage: one soft light from above, fixed so it stays put while the board scrolls. */
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
-  background:
-    radial-gradient(120% 70% at 50% -12%, var(--color-page-glow) 0%, #ffffff00 62%),
-    radial-gradient(60% 40% at 50% 112%, color-mix(in srgb, var(--color-accent) 8%, #ffffff00) 0%, #ffffff00 70%),
-    var(--color-page);
-  background-attachment: fixed;
 }
 
 button,
@@ -190,27 +188,31 @@ label {
 input {
   width: 100%;
   padding: 13px 14px;
-  background: var(--color-sunken);
+  background: var(--color-field);
   color: var(--color-text-bright);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   transition: border-color var(--duration-fast);
 }
 
-input:hover {
-  border-color: var(--color-text-muted);
+@media (hover: hover) {
+  input:hover {
+    border-color: var(--color-text-muted);
+  }
 }
 
-summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 10px;
-  font-weight: 700;
-}
-
-button,
-summary {
+button {
   touch-action: manipulation;
+}
+
+/* The press feedback below answers a tap, so phones don't need their own flash, and holding a button shouldn't
+   select its label. */
+button,
+.number-radio,
+.preference-toggle {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 :focus-visible {
@@ -251,8 +253,10 @@ button {
     filter var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 }
 
-button:not(:disabled):hover {
-  filter: brightness(1.07);
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    filter: brightness(1.07);
+  }
 }
 
 button:not(:disabled):active {
@@ -265,10 +269,12 @@ button.secondary {
   border: 1px solid var(--color-border-strong);
 }
 
-button.secondary:not(:disabled):hover {
-  filter: none;
-  border-color: var(--color-text-muted);
-  background: var(--color-surface-raised);
+@media (hover: hover) {
+  button.secondary:not(:disabled):hover {
+    filter: none;
+    border-color: var(--color-text-muted);
+    background: var(--color-surface-raised);
+  }
 }
 
 /* Gray with a red outline rather than a red fill: it warns without looking like the main action or a red team's tiles. */
@@ -278,9 +284,11 @@ button.danger {
   border: 1px solid var(--color-danger);
 }
 
-button.danger:not(:disabled):hover {
-  filter: none;
-  background: var(--color-danger-surface);
+@media (hover: hover) {
+  button.danger:not(:disabled):hover {
+    filter: none;
+    background: var(--color-danger-surface);
+  }
 }
 
 button:disabled {
@@ -406,10 +414,12 @@ footer {
   font-size: var(--text-lg);
 }
 
-.navbar-icon-button:not(:disabled):hover {
-  filter: none;
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+@media (hover: hover) {
+  .navbar-icon-button:not(:disabled):hover {
+    filter: none;
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
 }
 
 .navbar-icon-button:not(:disabled):active {
@@ -426,24 +436,8 @@ footer {
    ========================================================================== */
 
 .hero {
-  position: relative;
-  overflow: hidden;
   padding: 64px 26px 40px;
   text-align: center;
-  isolation: isolate;
-}
-
-/* Two beams of stage light crossing behind the title. */
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: -40% -10% auto;
-  height: 120%;
-  z-index: -1;
-  background:
-    conic-gradient(from 200deg at 30% 0%, #ffffff00 0deg, #fcd34d1f 12deg, #ffffff00 26deg),
-    conic-gradient(from 134deg at 70% 0%, #ffffff00 0deg, #7dd3fc17 12deg, #ffffff00 26deg);
-  pointer-events: none;
 }
 
 .hero-badge {
@@ -467,6 +461,8 @@ footer {
 }
 
 .hero-lead {
+  /* Even lines, so the last one is never a single word. */
+  text-wrap: balance;
   color: var(--color-text-soft);
   max-width: 540px;
   margin: 10px auto 0;
@@ -483,7 +479,7 @@ footer {
   text-align: start;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-strong);
-  background: #18181bb3;
+  background: color-mix(in srgb, var(--color-sunken) 70%, #ffffff00);
 }
 
 .saved-match-text h2 {
@@ -578,10 +574,12 @@ footer {
   box-shadow: none;
 }
 
-.how-to-play-contents-link:not(:disabled):hover {
-  filter: none;
-  color: var(--color-accent-light);
-  border-color: var(--color-accent);
+@media (hover: hover) {
+  .how-to-play-contents-link:not(:disabled):hover {
+    filter: none;
+    color: var(--color-accent-light);
+    border-color: var(--color-accent);
+  }
 }
 
 .how-to-play-contents-link:not(:disabled):active {
@@ -679,22 +677,27 @@ footer {
   margin-bottom: 16px;
 }
 
-/* The board's scores stay pinned at the top while the board scrolls, on phones as well as big screens (user
-   decision). A blurred strip behind them (like the question's bottom bar) keeps the board from showing through the
-   gap between the two panels and above them. */
+/* The board's scores stay pinned to the top of the screen while the board scrolls, on phones as well as big screens
+   (user decision). Nothing is painted behind them: the two cards float over the board (user decision). Only the cards
+   take taps, so a tile showing between them can still be pressed. */
 .board-pinned {
   position: sticky;
   top: 0;
   z-index: 10;
-  margin-block: -8px 16px;
-  padding-top: 8px;
-  background: color-mix(in srgb, var(--color-page) 85%, #ffffff00);
-  backdrop-filter: blur(8px);
+  margin-block: -4px 16px;
+  padding-top: 4px;
+  pointer-events: none;
 }
 
 .board-pinned .scoreboard {
+  /* Close but not touching, so little of the board shows between the two cards as it scrolls under them. */
+  gap: 6px;
   margin-bottom: 0;
   padding-bottom: 8px;
+}
+
+.board-pinned .team {
+  pointer-events: auto;
 }
 
 /* Name and freeze progress stack at the start; the score sits beside them at the end. */
@@ -738,21 +741,47 @@ footer {
   border-color: var(--team-color);
   box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
     0 0 32px -6px color-mix(in srgb, var(--team-color) 80%, #ffffff00);
+}
+
+/* The pulse of the turn team's glow, shared with the tie-break scoreboard. A wider halo is painted once and only
+   its opacity animates: animating box-shadow itself repainted the panel every frame. */
+.team-turn::after,
+.shootout-team-turn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 46px -4px color-mix(in srgb, var(--team-color) 95%, #ffffff00);
+  opacity: 0;
+  will-change: opacity;
   animation: turn-glow 2.6s ease-in-out infinite;
 }
 
 @keyframes turn-glow {
-  50% {
-    box-shadow: inset 0 3px 0 var(--team-color), 0 0 0 1px var(--team-color),
-      0 0 46px -4px color-mix(in srgb, var(--team-color) 95%, #ffffff00);
-  }
+  50% { opacity: .7; }
 }
 
+/* One slot per correct answer the freeze needs. They narrow before they would wrap or spill out of a phone's card. */
 .freeze-progress {
   grid-area: freeze;
-  color: var(--color-ice);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-size: var(--text-sm);
-  font-weight: 600;
+}
+
+.freeze-slot {
+  flex: 0 1 18px;
+  min-width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+}
+
+.freeze-slot.filled {
+  background: var(--color-ice);
 }
 
 /* The "continue question" button floats at the bottom of the window (not the page) while the host looks around
@@ -772,21 +801,12 @@ footer {
 
 .powers {
   margin: 0 0 20px;
-  padding: 10px 18px 18px;
+  padding: 18px;
 }
 
-.powers summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-inline: 0;
-  color: var(--color-text-bright);
-  /* The gold ChevronIcon replaces the browser's plain triangle, matching the setup's category groups. */
-  list-style: none;
-}
-
-.powers summary::-webkit-details-marker {
-  display: none;
+.powers h2 {
+  margin: 0 0 14px;
+  font-size: var(--text-md);
 }
 
 .power-grid {
@@ -796,19 +816,25 @@ footer {
 }
 
 .power-button {
-  flex: 1 1 170px;
+  /* Wide enough for the longest label with its «— إلغاء» or «✓ مستخدمة» ending, so selecting a power never wraps
+     it onto a second line. */
+  flex: 1 1 250px;
   color: var(--color-text-bright);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  /* The border is the button's own colour, so selecting only recolours it: a width that changed with the state
+     would make the button and its panel grow. */
+  border: 2px solid var(--color-surface);
 }
 
-.power-button:not(:disabled):hover {
-  filter: none;
-  border-color: var(--color-accent);
+@media (hover: hover) {
+  .power-button:not(:disabled):hover {
+    filter: none;
+    border-color: var(--color-accent);
+  }
 }
 
 .power-button.power-active {
-  border: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
   color: var(--color-accent-light);
   background: var(--color-accent-tint);
 }
@@ -894,8 +920,10 @@ footer {
   background: var(--tile-color);
 }
 
-.tile:not(:disabled):hover {
-  filter: brightness(1.12);
+@media (hover: hover) {
+  .tile:not(:disabled):hover {
+    filter: brightness(1.12);
+  }
 }
 
 .tile:not(:disabled):active {
@@ -1123,9 +1151,11 @@ footer {
   border: 2px solid var(--color-border-strong);
 }
 
-.choices button:not(:disabled):hover {
-  filter: none;
-  border-color: var(--color-text-muted);
+@media (hover: hover) {
+  .choices button:not(:disabled):hover {
+    filter: none;
+    border-color: var(--color-text-muted);
+  }
 }
 
 .choices button.selected {
@@ -1133,11 +1163,13 @@ footer {
   background: var(--color-accent-tint);
 }
 
-/* Phones keep a tapped button in :hover, and the hover rule above is more specific, so it would swap the gold
-   border for gray right after a tap. Only the border is restated here: a background here would also beat the
-   team buttons' own colour fill. */
-.choices button.selected:not(:disabled):hover {
-  border-color: var(--color-accent);
+/* The hover rule above is more specific than .selected, so a picked choice under the mouse would swap its gold
+   border for gray. Only the border is restated here: a background here would also beat the team buttons' own
+   colour fill. */
+@media (hover: hover) {
+  .choices button.selected:not(:disabled):hover {
+    border-color: var(--color-accent);
+  }
 }
 
 /* "No one" in scoring shows its selection with the gold border alone and keeps its gray fill (user decision).
@@ -1173,6 +1205,31 @@ footer {
 .confirm-score-action {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* The answer screens' buttons are the same height and the same 12px apart as buttons everywhere else (user
+   decision): a 1px border like the gray buttons', clear on the gold confirm button, which has none of its own. */
+.outcome-choices {
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.outcome-choices button {
+  border-width: 1px;
+}
+
+/* Keeps "no one"'s gold selection edge as thick as before without making the button any taller. */
+.outcome-choices button.selected:not(.team-choice) {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.confirm-score-action button,
+.outcome-choices + .actions > button:not(.secondary) {
+  border: 1px solid transparent;
+}
+
+.outcome-choices + .actions {
+  margin-top: 12px;
 }
 
 /* ==========================================================================
@@ -1389,8 +1446,10 @@ footer {
   border: 0;
 }
 
-.confirmation-actions .confirmation-confirm.danger:not(:disabled):hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .confirmation-actions .confirmation-confirm.danger:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
 }
 
 .confirmation-modal:not([open]) {
@@ -1409,6 +1468,13 @@ footer {
 .question-history-reset.secondary {
   color: var(--color-danger);
   border-color: #7f3a42;
+}
+
+/* Its hover matches button.danger: red text on the ordinary gray hover fill is too faint. */
+@media (hover: hover) {
+  .question-history-reset.secondary:not(:disabled):hover {
+    background: var(--color-danger-surface);
+  }
 }
 
 /* ==========================================================================
@@ -1499,17 +1565,30 @@ footer {
   min-width: 46px;
   min-height: 46px;
   padding-inline: 12px;
-  /* Gray like every other uncoloured button; black is kept for text inputs. */
-  background: var(--color-surface);
-  border: 2px solid var(--color-border-strong);
+  /* Filled like the text inputs, not the usual button gray: the card behind is that same gray. */
+  background: var(--color-field);
+  border: 2px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   font-weight: 700;
   cursor: pointer;
   transition: border-color var(--duration-fast), background-color var(--duration-fast);
 }
 
-.number-radio:hover {
-  border-color: var(--color-text-muted);
+@media (hover: hover) {
+  .number-radio:hover {
+    border-color: var(--color-text-muted);
+  }
+}
+
+.number-radio:has(input:disabled),
+.number-radio:has(input:disabled) input {
+  cursor: not-allowed;
+}
+
+/* A choice the current board is too small for: faded, with no hover response. */
+.number-radio:has(input:disabled) {
+  opacity: .4;
+  border-color: var(--color-field-border);
 }
 
 .number-radio.selected {
@@ -1541,15 +1620,28 @@ footer {
 
 .category-count-options {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   width: fit-content;
-  margin: 0;
+  /* it sits straight under its title, with no description between them */
+  margin: 12px 0 0;
 }
 
+/* Sized and filled like the number radios below it, so the page has one kind of number button. */
 .category-count-options button {
-  min-width: 76px;
-  min-height: 48px;
-  padding: 10px 22px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-field);
+  border-color: var(--color-field-border);
+}
+
+/* The plain rule above ties with .choices button.selected and comes later, so the gold is restated here. */
+.category-count-options button.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-light);
 }
 
 /* ==========================================================================
@@ -1592,11 +1684,13 @@ footer {
   padding: 0;
 }
 
+/* The five colours spread out as far as the card allows, up to 18px apart, and close up to 6px on narrow phones. */
 .color-swatches {
   display: grid;
   grid-template-columns: repeat(5, 44px);
-  gap: 10px;
-  justify-content: start;
+  gap: 6px;
+  justify-content: space-between;
+  max-width: 292px;
 }
 
 .color-swatches button {
@@ -1706,11 +1800,10 @@ footer {
   background: var(--color-success);
 }
 
-/* The current step takes focus after a page change (see SetupController.goToSetupPage). */
-.setup-step:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
+/* The current step takes focus after a page change (see SetupController.goToSetupPage) so screen readers announce it.
+   It isn't a control, so no ring is drawn round it (user decision). */
+.setup-step:focus {
+  outline: none;
 }
 
 .setup-step-button {
@@ -1725,9 +1818,14 @@ footer {
   font-weight: 600;
 }
 
+/* Pressing or pointing at a step shows nothing: no fill, brightening or movement (user decision). The keyboard
+   focus ring stays. */
+.setup-step-button:not(:disabled):hover,
 .setup-step-button:not(:disabled):active {
+  filter: none;
   transform: none;
   box-shadow: none;
+  background: transparent;
 }
 
 /* Upcoming steps are plain labels, not faded "broken" buttons. */
@@ -1755,11 +1853,6 @@ footer {
 .setup-step-current .setup-step-button {
   color: var(--color-text-bright);
   font-weight: 800;
-}
-
-.setup-step-complete .setup-step-button:hover {
-  color: var(--color-text-bright);
-  background: var(--color-surface);
 }
 
 .setup-step-number {
@@ -1890,9 +1983,11 @@ footer {
   inset: -8px;
 }
 
-.draft-banner-jump:not(:disabled):hover {
-  filter: none;
-  background: color-mix(in srgb, var(--color-success) 24%, var(--color-card));
+@media (hover: hover) {
+  .draft-banner-jump:not(:disabled):hover {
+    filter: none;
+    background: color-mix(in srgb, var(--color-success) 24%, var(--color-card));
+  }
 }
 
 .draft-banner-jump:not(:disabled):active {
@@ -2005,9 +2100,11 @@ footer {
   border-radius: var(--radius-md);
 }
 
-.power-card:not(:disabled):hover {
-  filter: none;
-  border-color: var(--turn-color);
+@media (hover: hover) {
+  .power-card:not(:disabled):hover {
+    filter: none;
+    border-color: var(--turn-color);
+  }
 }
 
 .power-card-title {
@@ -2084,10 +2181,11 @@ footer {
   margin-bottom: 14px;
 }
 
+/* A category is one box: its title row, then its subcategories as rows under thin lines. */
 .catalog-group {
   margin-block: 10px;
-  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
   overflow: hidden;
   min-width: 0;
 }
@@ -2095,10 +2193,10 @@ footer {
 .catalog-toggle {
   width: 100%;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   text-align: start;
-  background: var(--color-surface);
+  background: transparent;
   color: var(--color-text-bright);
   border-radius: 0;
   padding: 14px;
@@ -2106,69 +2204,80 @@ footer {
   box-shadow: none;
 }
 
-.catalog-toggle:not(:disabled):hover {
-  filter: none;
-  background: var(--color-surface-raised);
+@media (hover: hover) {
+  .catalog-toggle:not(:disabled):hover {
+    filter: none;
+    background: var(--color-surface-raised);
+  }
 }
 
 .catalog-toggle:not(:disabled):active {
   transform: none;
   box-shadow: none;
+  background: var(--color-surface-raised);
 }
 
+/* Quiet, at the far end of the title row: gold is kept for what is picked. */
 .chevron-icon {
-  color: var(--color-accent);
+  color: var(--color-text-muted);
   flex: none;
+  margin-inline-start: auto;
+}
+
+/* The box clips its edges, so the focus ring of a row or title is drawn inside them. */
+.catalog-group button:focus-visible {
+  outline-offset: -3px;
 }
 
 .catalog-children {
-  padding: 12px;
   min-width: 0;
 }
 
-/* Main categories (the top level only) match the board's category sections: the same card with a lighter title bar
-   inside it. Nested subgroups keep the plain outlined style above. */
-.catalog-picker > .catalog-group {
-  margin-block: 12px;
-  padding: 8px;
-  border-radius: var(--radius-lg);
-  border-color: var(--color-border-subtle);
-  background: var(--color-card);
-}
-
-.catalog-picker > .catalog-group > .catalog-toggle {
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  font-weight: 700;
-}
-
-.catalog-picker > .catalog-group > .catalog-toggle:not(:disabled):hover {
-  background: color-mix(in srgb, var(--color-surface-raised) 85%, #fff);
-}
-
-.catalog-picker > .catalog-group > div > .catalog-children {
-  padding: 12px 4px 4px;
+.catalog-children.category-options {
+  gap: 0 16px;
 }
 
 .catalog-children .catalog-group {
-  border-color: var(--color-border-strong);
-}
-
-.catalog-children:not(.category-options) > .category-leaf {
-  margin-block: 6px;
-  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-radius: 0;
 }
 
 .category-leaf {
   width: 100%;
   min-width: 0;
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   text-align: start;
   font-weight: 600;
   background: var(--color-surface);
   color: var(--color-text-bright);
   border: 1px solid var(--color-border-strong);
   box-shadow: none;
+}
+
+/* Inside a category the choices are list rows. */
+.catalog-children .category-leaf {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .catalog-children .category-leaf:not(:disabled):not(.selected):hover {
+    background: var(--color-surface-raised);
+  }
+}
+
+.catalog-children .category-leaf.selected {
+  border-color: var(--color-border-subtle);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-light);
 }
 
 .category-leaf small {
@@ -2189,31 +2298,6 @@ footer {
   background: var(--color-accent-tint);
 }
 
-.catalog-breadcrumb {
-  font-size: var(--text-xs);
-  color: var(--color-text-soft);
-  margin: 0 0 8px;
-  overflow-wrap: anywhere;
-}
-
-.catalog-search-result {
-  min-width: 0;
-  padding: 10px;
-  background: var(--color-sunken);
-  border-radius: var(--radius-md);
-}
-
-.catalog-search-result > .category-leaf {
-  height: calc(100% - 40px);
-}
-
-.catalog-search-result .category-leaf {
-  height: auto;
-}
-
-.catalog-results {
-  margin-block: 16px;
-}
 
 .catalog-picker bdi {
   unicode-bidi: isolate;
@@ -2439,7 +2523,7 @@ footer {
     margin: 18px -18px -18px;
     padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-    background: linear-gradient(180deg, #1f1f23d9, var(--color-card) 40%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-card) 85%, #ffffff00), var(--color-card) 40%);
     backdrop-filter: blur(6px);
     border-top: 1px solid var(--color-border-subtle);
   }
@@ -2464,9 +2548,6 @@ footer {
   }
   header .small {
     display: none;
-  }
-  .color-swatches {
-    gap: 6px;
   }
   .question-teams {
     gap: 8px;
@@ -2493,16 +2574,12 @@ footer {
   .how-to-play-header {
     flex-wrap: wrap;
   }
-  .catalog-children {
-    padding: 9px;
-  }
   .catalog-toggle {
     gap: 8px;
     padding: 12px;
   }
   .catalog-picker .category-options,
-  .catalog-children .catalog-children .category-options,
-  .catalog-results.category-options {
+  .catalog-children .catalog-children .category-options {
     grid-template-columns: 1fr;
   }
 }

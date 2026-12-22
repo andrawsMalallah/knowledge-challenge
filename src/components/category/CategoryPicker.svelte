@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { CategoryCatalog, CategoryNode } from '../../types/catalog';
-  import { searchCatalog } from '../../services/categoryCatalog';
+  import { searchCatalog, searchTerm } from '../../services/categoryCatalog';
   import CategoryBranch from './CategoryBranch.svelte';
-  import CategoryLeaf from './CategoryLeaf.svelte';
   let { catalog, selectedIds, usedQuestionIds, tiebreakerCount, limit, onToggle }: {
     catalog: CategoryCatalog; selectedIds: string[]; usedQuestionIds: string[];
     tiebreakerCount: number; limit: number;
@@ -11,14 +10,12 @@
 
   /** What the host typed; `search` follows it after a short pause. */
   let query=$state('');
-  /** Search waits for typing to pause, then shows results in pages of this size. */
+  /** Search waits for typing to pause. */
   const SEARCH_DEBOUNCE_MS=180;
-  const RESULTS_PAGE_SIZE=40;
   let search=$state('');
-  let visibleCount=$state(RESULTS_PAGE_SIZE);
   $effect(()=>{
     const value=query;
-    const debounce=setTimeout(()=>{search=value;visibleCount=RESULTS_PAGE_SIZE;},SEARCH_DEBOUNCE_MS);
+    const debounce=setTimeout(()=>search=value,SEARCH_DEBOUNCE_MS);
     return ()=>clearTimeout(debounce);
   });
   const nodesById=$derived(new Map(catalog.nodes.map(node=>[node.id,node])));
@@ -28,6 +25,12 @@
     return children;
   });
   const results=$derived(searchCatalog(catalog,search));
+  /** The matches under their category, so results use the same boxes as the full list. */
+  const matchesByParent=$derived.by(()=>{
+    const matches=new Map<string,CategoryNode[]>();
+    for(const {node} of results)if(node.parentId)matches.set(node.parentId,[...(matches.get(node.parentId) ?? []),node]);
+    return matches;
+  });
   /** Unused questions left per subcategory, shown next to each name. Used IDs look like normal/<category>/<subcategory>/<n>. */
   const remainingQuestionsById=$derived.by(()=>{
     const usedCounts=new Map<string,number>();
@@ -46,16 +49,17 @@
 <div class="catalog-picker">
   {#if !catalog.roots.length}<p class="catalog-empty" role="status">لا توجد تصنيفات حاليًا. أضف التصنيفات الرئيسية والفرعية إلى فهرس التصنيفات لتظهر هنا.</p>{:else}
   <label class="catalog-search">البحث في التصنيفات<input type="search" bind:value={query} placeholder="ابحث عن تصنيف" autocomplete="off"/></label>
-  <p class="muted">وسّع الأقسام لاستكشاف التصنيفات، أو ابحث عن تصنيفك المفضل.</p>
-  {#if search.trim()}
+  <!-- The full list stays until enough is typed to search. -->
+  {#if searchTerm(search)}
     <p role="status">نتائج البحث: <bdi>{results.length}</bdi></p>
-    <div class="catalog-results category-options">
-      {#each results.slice(0,visibleCount) as result (result.node.id)}
-        <div class="catalog-search-result"><p class="catalog-breadcrumb">{#each result.path as label}<bdi dir="auto">{label}</bdi><span aria-hidden="true"> / </span>{/each}</p><CategoryLeaf node={result.node} {selectedIds} {remainingQuestionsById} {limit} {onToggle}/></div>
+    <!-- Each category that has a match opens by itself; a new search opens them again. -->
+    {#key search}
+      {#each catalog.roots.filter(id=>matchesByParent.has(id)) as id (id)}
+        {@const node=nodesById.get(id)}
+        {#if node}<CategoryBranch {node} childrenByParent={matchesByParent} startExpanded {selectedIds} {remainingQuestionsById} {limit} {onToggle}/>{/if}
       {/each}
-    </div>
+    {/key}
     {#if !results.length}<p>لا توجد تصنيفات مطابقة.</p>{/if}
-    {#if results.length>visibleCount}<button type="button" class="secondary" onclick={()=>visibleCount+=RESULTS_PAGE_SIZE}>عرض المزيد</button>{/if}
   {:else}
     {#each catalog.roots as id (id)}
       {@const node=nodesById.get(id)}

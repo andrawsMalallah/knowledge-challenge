@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { CategoryCount, SetupPage } from '../../app/setupController.svelte';
-  import type { FreezeThreshold } from '../../config/gameConfig';
+  import type { SetupPage } from '../../app/setupController.svelte';
+  import type { CategoryCount, FreezeThreshold } from '../../config/gameConfig';
   import type { CategoryPicks, PowerPicks } from '../../engine/setupDraft';
   import type { CategoryCatalog } from '../../types/catalog';
   import type { Power, TeamId } from '../../types/game';

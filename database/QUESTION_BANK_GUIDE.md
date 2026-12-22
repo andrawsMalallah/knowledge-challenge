@@ -136,7 +136,7 @@ A playable subcategory needs all three pairs: **at least six compatible question
 
 The source parser accepts normal difficulty values 1–5, but combinations outside the table are excluded from gameplay and reported. Generate playable combinations by default. Normal difficulty 5 is not currently playable at any point tier. Difficulty ratings do not override the points field.
 
-A small/default/large match selects 4/6/8 playable subcategories and allocates 24/36/48 normal questions respectively. Do not claim the whole game is ready merely because one subcategory has enough questions.
+A quick/small/default/large/largest match selects 2/4/6/8/10 playable subcategories and allocates 12/24/36/48/60 normal questions respectively. Do not claim the whole game is ready merely because one subcategory has enough questions.
 
 ### Used-question history and bank depth
 

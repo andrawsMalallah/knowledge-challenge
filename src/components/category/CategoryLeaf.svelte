@@ -12,15 +12,14 @@
   aria-label={playable && remaining!==undefined ? `${node.name}، ${remaining} سؤالًا متبقيًا` : node.name}
   aria-pressed={selected} disabled={!playable || (!selected && selectedIds.length>=limit)}
   onclick={()=>onToggle(categoryId)}>
-  <span class="category-leaf-label"><bdi dir="auto">{node.name}</bdi>{#if remaining!==undefined}<bdi class="question-count" dir="ltr" aria-hidden="true">({remaining})</bdi>{/if}</span>{#if selected}<span aria-hidden="true"> ✓</span>{/if}
-  {#if !playable}<small>{'غير متاح'}</small>{/if}
+  <span class="category-leaf-label"><bdi dir="auto">{node.name}</bdi>{#if !playable}<small>غير متاح</small>{/if}</span>
+  <!-- A picked row shows its check where the remaining count was. -->
+  {#if selected}<span aria-hidden="true">✓</span>{:else if remaining!==undefined}<bdi class="question-count" dir="ltr" aria-hidden="true">{remaining}</bdi>{/if}
 </button>
 
 <style>
   .category-leaf-label {
-    display: inline-flex;
-    align-items: center;
-    gap: .55rem;
+    min-width: 0;
   }
 
   .question-count {

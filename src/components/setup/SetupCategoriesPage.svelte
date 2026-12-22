@@ -1,8 +1,8 @@
 <script lang="ts">
   import { TEAM_IDS } from '../../config/gameConfig';
-  import type { CategoryCount } from '../../app/setupController.svelte';
+  import type { CategoryCount } from '../../config/gameConfig';
   import type { CategoryPicks } from '../../engine/setupDraft';
-  import { formatNumber } from '../../services/formatting';
+  import { categoriesLabel, formatNumber } from '../../services/formatting';
   import type { CategoryCatalog } from '../../types/catalog';
   import type { TeamId } from '../../types/game';
   import CategoryPicker from '../category/CategoryPicker.svelte';
@@ -42,8 +42,8 @@
   <ActionButton label="إلغاء الاختيار" secondary onclick={onClear} disabled={busy || categoriesLoading || selectedCategoryIds.length === 0}/>
 </div>
 <div class="category-picker">
-  <h2 class="category-selection-title" aria-live="polite">اختر {formatNumber(categoryCount)} تصنيفات ({formatNumber(selectedCategoryIds.length)} محددة)</h2>
-  {#if !categoriesLoading && playableCategoryCount < categoryCount}<p class="muted" role="status">لا توجد تصنيفات فرعية كافية لاختيار {formatNumber(categoryCount)} تصنيفات.</p>{/if}
+  <h2 class="category-selection-title" aria-live="polite">اختر {categoriesLabel(categoryCount)} ({formatNumber(selectedCategoryIds.length)} محددة)</h2>
+  {#if !categoriesLoading && playableCategoryCount < categoryCount}<p class="muted" role="status">لا توجد تصنيفات فرعية كافية لاختيار {categoriesLabel(categoryCount)}.</p>{/if}
   <PickTrays {teams} turn={draftTurn} picks={trayPicks} slotsPerTeam={categoryCount / 2} disabled={busy}
     onRemove={(_team, id) => onToggleCategory(id)}/>
   {#if categoriesLoading}

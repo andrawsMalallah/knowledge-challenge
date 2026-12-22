@@ -16,7 +16,10 @@ export const LIGHT_TEAM_COLOR = '#FACC15';
 export const DEFAULT_TEAM_NAMES: Readonly<Record<TeamId, string>> = { A: 'فريق التحدي', B: 'فريق المعرفة' };
 export const DEFAULT_TEAM_COLORS: Readonly<Record<TeamId, string>> = { A: TEAM_PALETTE[0], B: TEAM_PALETTE[1] };
 export const DEFAULT_TIE_LIMIT = 5;
-export const DEFAULT_CATEGORY_COUNT = 6;
+/** How many subcategories a match can use; always even, because each team drafts half. Two makes a quick game. */
+export const CATEGORY_COUNT_OPTIONS = [2, 4, 6, 8, 10] as const;
+export type CategoryCount = typeof CATEGORY_COUNT_OPTIONS[number];
+export const DEFAULT_CATEGORY_COUNT: CategoryCount = 6;
 /** Each team drafts this many of the available powers before the match. */
 export const POWERS_PER_TEAM = 3;
 
@@ -28,7 +31,7 @@ export const GIFT_OWNER_REWARD = 1200;
 export const STEAL_RECOVERY_BONUS = 200;
 
 /** Freeze bonus: how many correct answers on the other team's questions earn it. The host picks one per match, or turns it off. */
-export const FREEZE_THRESHOLD_OPTIONS = [3, 4, 5] as const;
+export const FREEZE_THRESHOLD_OPTIONS = [3, 4, 5, 6] as const;
 export type FreezeThreshold = typeof FREEZE_THRESHOLD_OPTIONS[number];
 export const DEFAULT_FREEZE_THRESHOLD: FreezeThreshold = 3;
 

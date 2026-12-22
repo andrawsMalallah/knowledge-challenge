@@ -1,6 +1,6 @@
 <script lang="ts">
   import { POWERS_PER_TEAM, TEAM_IDS } from '../../config/gameConfig';
-  import { ALL_POWERS, POWER_DESCRIPTIONS, POWER_LABELS } from '../../engine/lifelines';
+  import { ALL_POWERS, POWER_LABELS, POWER_SUMMARIES } from '../../engine/lifelines';
   import type { PowerPicks } from '../../engine/setupDraft';
   import { formatNumber } from '../../services/formatting';
   import type { Power, TeamId } from '../../types/game';
@@ -23,7 +23,7 @@
 <section class="power-draft" aria-labelledby="power-draft-title">
   <div class="power-draft-heading">
     <h2 id="power-draft-title">القوى الخاصة</h2>
-    <p class="muted">كل فريق يختار {formatNumber(POWERS_PER_TEAM)} قوى من {formatNumber(ALL_POWERS.length)}: يختار فريق قواه كلها أولًا، ثم الفريق الآخر. يمكن للفريقين اختيار القوة نفسها.</p>
+    <p class="muted">لكل فريق {formatNumber(POWERS_PER_TEAM)} قوى من {formatNumber(ALL_POWERS.length)}.</p>
   </div>
 
   <PickTrays {teams} {turn} picks={trayPicks} slotsPerTeam={POWERS_PER_TEAM} {disabled}
@@ -34,7 +34,7 @@
       {@const takenBy = owners(power)}
       <button type="button" class="power-card" disabled={cardDisabled(power)} aria-pressed={!!turn && picks[turn].includes(power)} onclick={() => onPick(power)}>
         <strong class="power-card-title">{POWER_LABELS[power]}</strong>
-        <span class="power-card-rule">{POWER_DESCRIPTIONS[power]}</span>
+        <span class="power-card-rule">{POWER_SUMMARIES[power]}</span>
         <span class="power-card-owners">
           {#each takenBy as team}
             <span class="power-owner-dot" style:--team-color={teams[team].color} aria-hidden="true"></span>

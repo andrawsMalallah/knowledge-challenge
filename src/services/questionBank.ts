@@ -69,10 +69,8 @@ async function loadCategoryQuestions(category: Category): Promise<Question[]> {
 }
 export async function loadSelectedQuestions(selected: Category[]): Promise<Question[]> {
   if (new Set(selected.map(category=>category.id)).size !== selected.length) throw Error('تصنيفات مكررة');
-  const questions: Question[]=[];
-  for (const category of selected) {
-    for (const question of await loadCategoryQuestions(category)) questions.push(question);
-  }
+  // Fetched together so a slow connection pays for one round trip, not one per category; the order is kept.
+  const questions=(await Promise.all(selected.map(loadCategoryQuestions))).flat();
   const issues=validateQuestions(selected,questions,[]);
   if (issues.length) throw Error(issues.join('؛ '));
   return questions;

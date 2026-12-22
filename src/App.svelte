@@ -14,8 +14,6 @@
   import { TabOwnership } from './app/tabOwnership.svelte';
   import { runTimerLoop } from './app/timerLoop.svelte';
   import { UpdateController } from './app/updateController.svelte';
-  import AdminLogin from './components/admin/AdminLogin.svelte';
-  import AdminPanel from './components/admin/AdminPanel.svelte';
   import QuestionHistoryModal from './components/game/QuestionHistoryModal.svelte';
   import AppNavbar from './components/layout/AppNavbar.svelte';
   import ControlOverlay from './components/layout/ControlOverlay.svelte';
@@ -40,11 +38,34 @@
 </script>
 
 <svelte:head><title>تحدي المعرفة</title></svelte:head>
+<!-- The admin pages are imported only when the address asks for them, so players never load their code.
+     The service worker still precaches it with the rest of the app. -->
+{#snippet adminLoading()}
+  <main class="container"><p class="muted" role="status">جاري التحميل…</p></main>
+{/snippet}
+{#snippet adminLoadFailed()}
+  <main class="container">
+    <div class="error" role="alert">تعذر تحميل صفحة الإدارة. تحقق من الاتصال ثم حدّث الصفحة.</div>
+    <ActionButton label="العودة للعبة" secondary onclick={() => admin.logout()}/>
+  </main>
+{/snippet}
 {#if admin.isAdminRoute}
   {#if admin.showsPanel}
-    <AdminPanel token={admin.token} initialSnapshot={admin.snapshot!} onlogout={() => admin.logout()}/>
+    {#await import('./components/admin/AdminPanel.svelte')}
+      {@render adminLoading()}
+    {:then { default: AdminPanel }}
+      <AdminPanel token={admin.token} initialSnapshot={admin.snapshot!} onlogout={() => admin.logout()}/>
+    {:catch}
+      {@render adminLoadFailed()}
+    {/await}
   {:else}
-    <AdminLogin onback={() => admin.logout()} onlogin={(token, snapshot) => admin.login(token, snapshot)}/>
+    {#await import('./components/admin/AdminLogin.svelte')}
+      {@render adminLoading()}
+    {:then { default: AdminLogin }}
+      <AdminLogin onback={() => admin.logout()} onlogin={(token, snapshot) => admin.login(token, snapshot)}/>
+    {:catch}
+      {@render adminLoadFailed()}
+    {/await}
   {/if}
 {:else}
   <ConfirmationModal bind:this={app.confirmationModal}/>

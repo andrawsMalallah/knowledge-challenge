@@ -7,3 +7,8 @@ const westernNumbers = new Intl.NumberFormat('en-US');
 export function formatNumber(value: number): string {
   return westernNumbers.format(value);
 }
+
+/** Arabic has its own form for two of something, with no numeral. */
+export function categoriesLabel(count: number): string {
+  return count === 2 ? 'تصنيفين' : `${formatNumber(count)} تصنيفات`;
+}

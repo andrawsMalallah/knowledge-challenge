@@ -1,10 +1,9 @@
 <script lang="ts">
   import { LIGHT_TEAM_COLOR, TEAM_IDS } from '../../config/gameConfig';
   import ActionButton from '../ui/ActionButton.svelte';
-  import ChevronIcon from '../ui/ChevronIcon.svelte';
-  import { freezeStatus } from '../../engine/freezeBonus';
+  import { freezeMeter } from '../../engine/freezeBonus';
   import { ALL_POWERS, available, POWER_LABELS, teamPowers } from '../../engine/lifelines';
-  import { opposite, tiers } from '../../engine/rules';
+  import { tiers } from '../../engine/rules';
   import { formatNumber } from '../../services/formatting';
   import type { Category, Power, Session, TeamId, Tier } from '../../types/game';
 
@@ -14,24 +13,15 @@
   } = $props();
 
   const turnTeam = $derived(game.teams[game.turn]);
-  /** Mirrors the powers panel's native open state so its arrow can point the right way; starts open. */
-  let powersOpen = $state(true);
   /** The turn team's drafted powers, minus Steal, which is chosen after a tile is selected. Kept in draft-card order. */
   const boardPowers = $derived(ALL_POWERS.filter(power => power !== 'steal' && teamPowers(turnTeam).includes(power)));
 
-  /** The freeze line under a team is the threat against that team (user decision): a countdown of the other team's
-   * correct answers still needed to freeze one of this team's questions, then "مُجمَّد" once one is frozen. None when
-   * the bonus is off, once the frozen question has been played, or when the freeze was earned with nothing left to
-   * freeze. Which question is frozen stays secret (user decision). */
-  function freezeWarning(teamId: TeamId): string | undefined {
-    if (!game.freezeThreshold) return;
-    const freezer = freezeStatus(game, opposite(teamId));
-    if (freezer.played || freezer.lost) return;
-    if (freezer.earned) return '❄️ مُجمَّد';
-    return `❄️ ${questionsLeftLabel(game.freezeThreshold - freezer.count)} حتى التجميد`;
+  /** The slots are only colour and shape, so screen readers get the countdown in words. */
+  function freezeDescription({ filled, total }: { filled: number; total: number }): string {
+    return filled >= total ? 'مُجمَّد' : `${questionsLeftLabel(total - filled)} حتى التجميد`;
   }
 
-  /** Arabic counts the noun differently for one, two and three or more (up to the highest threshold, 5). */
+  /** Arabic counts the noun differently for one, two and three or more (up to the highest threshold, 6). */
   function questionsLeftLabel(questionsLeft: number): string {
     if (questionsLeft === 1) return 'سؤال واحد';
     if (questionsLeft === 2) return 'سؤالان';
@@ -62,18 +52,23 @@
   <div class="scoreboard">
     {#each TEAM_IDS as teamId}
       {@const team = game.teams[teamId]}
-      {@const freezeLine = freezeWarning(teamId)}
+      {@const meter = freezeMeter(game, teamId)}
       <div style:--team-color={team.color} class="team" class:team-turn={game.turn === teamId}
         aria-current={game.turn === teamId ? 'true' : undefined}>
         <span class="team-name">{team.name}</span>
         <strong class="team-score"><bdi>{formatNumber(team.score)}</bdi></strong>
-        {#if freezeLine}<small class="freeze-progress">{freezeLine}</small>{/if}
+        {#if meter}
+          <div class="freeze-progress" role="img" aria-label={freezeDescription(meter)}>
+            <span aria-hidden="true">❄️</span>
+            {#each { length: meter.total } as _, slot}<span class="freeze-slot" class:filled={slot < meter.filled}></span>{/each}
+          </div>
+        {/if}
       </div>
     {/each}
   </div>
 </div>
-<details class="card powers" bind:open={powersOpen}>
-  <summary><ChevronIcon expanded={powersOpen}/>القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></summary>
+<section class="card powers" aria-labelledby="board-powers-title">
+  <h2 id="board-powers-title">القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></h2>
   <div class="power-grid">
     {#each boardPowers as power}
       <button class:power-active={game.activePower === power} class="power-button" disabled={isPowerDisabled(power)}
@@ -82,15 +77,13 @@
     {:else}
       <p class="muted">لا قوى متاحة على اللوحة لهذا الفريق.</p>
     {/each}
-  </div>
-  {#if game.activePower === 'gift'}<p class="power-notice">تم منح الفريق الآخر 200 نقطة مؤقتًا. اختر سؤالًا بقيمة 600 فقط.</p>{/if}
-</details>
+  </div></section>
 <div class="board">
   {#each game.categories as category}
     <section class="category card">
       <!-- Only a category with a picture gets the tall banner; the rest get a compact title bar. -->
       <div class="category-banner" class:category-banner-image={!!category.image}
-        style:background-image={category.image ? `linear-gradient(#12131666,#121316e6),url('${category.image}')` : undefined}>
+        style:background-image={category.image ? `linear-gradient(color-mix(in srgb,var(--color-page) 40%,transparent),color-mix(in srgb,var(--color-page) 90%,transparent)),url('${category.image}')` : undefined}>
         <h2>{category.name}</h2>
       </div>
       <div class="tile-labels"><span>{game.teams.A.name}</span><span>{game.teams.B.name}</span></div>

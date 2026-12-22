@@ -40,6 +40,19 @@ test('accepts a minimal board-phase session', () => {
   assert.doesNotThrow(() => validateSession(boardSession()));
 });
 
+test('accepts two and ten categories, and rejects odd or larger counts', () => {
+  const withCategories = (count: number): Session => {
+    const session = boardSession();
+    const template = session.tiles.filter(tile => tile.question.categoryId === CATEGORY_IDS[0]);
+    const ids = Array.from({ length: count }, (_unused, index) => `general/extra-${index}`);
+    return { ...session, categories: ids.map(id => ({ id, name: 'تصنيف' })),
+      tiles: ids.flatMap(id => template.map(tile => ({ ...tile,
+        question: { ...tile.question, id: `${id}/${tile.question.id}`, categoryId: id } }))) };
+  };
+  for (const count of [2, 10]) assert.doesNotThrow(() => validateSession(withCategories(count)));
+  for (const count of [1, 3, 12]) assert.throws(() => validateSession(withCategories(count)), /التصنيفات/);
+});
+
 test('accepts the legacy "tiebreaker" phase from older saves', () => {
   assert.doesNotThrow(() => validateSession({ ...boardSession(), phase: 'tiebreaker' }));
 });
@@ -179,9 +192,9 @@ test('rejects a record whose frozen question is not frozen, or belongs to the te
   assert.throws(() => validateSession(noOne), /سجل النقاط/);
 });
 
-test('accepts freeze thresholds 3, 4 and 5 and rejects anything else', () => {
-  for (const freezeThreshold of [3, 4, 5] as const) assert.doesNotThrow(() => validateSession({ ...boardSession(), freezeThreshold }));
-  for (const freezeThreshold of [2, 6, 'off', '3']) {
+test('accepts freeze thresholds 3, 4, 5 and 6 and rejects anything else', () => {
+  for (const freezeThreshold of [3, 4, 5, 6] as const) assert.doesNotThrow(() => validateSession({ ...boardSession(), freezeThreshold }));
+  for (const freezeThreshold of [2, 7, 'off', '3']) {
     assert.throws(() => validateSession({ ...boardSession(), freezeThreshold } as unknown as Session), /مكافأة التجميد/);
   }
 });

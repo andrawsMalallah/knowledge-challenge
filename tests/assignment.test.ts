@@ -7,7 +7,7 @@ const categories: Category[] = Array.from({length:12}, (_, index) => ({
   id:`general/topic-${index}`,name:`تصنيف ${index}`,isPlayable:true
 }));
 
-for (const count of [4,6,8] as const) {
+for (const count of [2,4,6,8,10] as const) {
   test(`random setup selects exactly ${count} distinct subcategories without mutating the catalog`, () => {
     const original = structuredClone(categories);
     const selected = selectRandomCategoryIds(categories,count,()=>0.5);

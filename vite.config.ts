@@ -25,7 +25,7 @@ export default defineConfig({ publicDir:'.generated/public', preview:{headers:pr
   },
   generateBundle(_options, bundle) {
     const assets = ['/', '/index.html', '/manifest.webmanifest', '/images/icons/icon.svg', '/images/icons/icon-192.png', '/images/icons/icon-512.png',
-      '/data/categories.json', '/data/questions/tiebreaker/questions.json', '/fonts/IBMPlexSansArabic-Regular.ttf', '/fonts/IBMPlexSansArabic-Bold.ttf',
+      '/data/categories.json', '/data/questions/tiebreaker/questions.json', '/fonts/IBMPlexSansArabic-Regular.woff2', '/fonts/IBMPlexSansArabic-Bold.woff2',
       ...Object.keys(bundle).filter(name => /\.(js|css|woff2?)$/.test(name)).map(name => `/${name}`)];
     // Content-only releases need a fresh cache even when IDs/counts and bundled code are unchanged.
     const hash=createHash('sha256').update(assets.join('')).update(readFileSync('index.html'));

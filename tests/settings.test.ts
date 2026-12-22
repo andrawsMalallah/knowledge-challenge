@@ -52,6 +52,11 @@ for (const [label, powerPicks] of [
   });
 }
 
+test('a two-category quick game is remembered after a reload', () => {
+  saveSetupPreferences({ ...BASE, categoryCount: 2 });
+  assert.equal(loadSetupPreferences()?.categoryCount, 2);
+});
+
 test('the freeze bonus threshold comes back after a reload, including "off"', () => {
   for (const freezeThreshold of [4, 'off'] as const) {
     saveSetupPreferences({ ...BASE, freezeThreshold });
@@ -60,7 +65,7 @@ test('the freeze bonus threshold comes back after a reload, including "off"', ()
 });
 
 test('an unknown or missing freeze threshold loads the default 3, keeping the other preferences', () => {
-  for (const freezeThreshold of [2, 6, '3', null, undefined]) {
+  for (const freezeThreshold of [2, 7, '3', null, undefined]) {
     storeRaw({ ...BASE, freezeThreshold });
     const loaded = loadSetupPreferences();
     assert.equal(loaded?.freezeThreshold, 3);

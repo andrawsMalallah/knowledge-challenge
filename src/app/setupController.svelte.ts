@@ -5,8 +5,8 @@
  * localStorage; the match itself only ever lives in IndexedDB.
  */
 import {
-  DEFAULT_CATEGORY_COUNT, DEFAULT_FREEZE_THRESHOLD, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE,
-  type FreezeThreshold
+  DEFAULT_CATEGORY_COUNT, DEFAULT_FREEZE_THRESHOLD, FREEZE_THRESHOLD_OPTIONS, DEFAULT_TEAM_COLORS, DEFAULT_TEAM_NAMES, DEFAULT_TIE_LIMIT, TEAM_PALETTE,
+  type CategoryCount, type FreezeThreshold
 } from '../config/gameConfig';
 import { assignBalancedAvoiding, selectRandomCategoryIds, selectTiebreakersAvoiding } from '../engine/assignment';
 import { tick } from 'svelte';
@@ -15,10 +15,11 @@ import {
   removePick, splitIntoBlocks, toggleCategoryPick, type CategoryPicks, type PowerPicks, type SetupPage
 } from '../engine/setupDraft';
 import { opposite } from '../engine/rules';
+import { freezeCanTrigger } from '../engine/freezeBonus';
 import { isPlayableMatch } from '../engine/sessionQueries';
 import { createTieState } from '../engine/tiebreaker';
 import { playableCategories } from '../services/categoryCatalog';
-import { formatNumber } from '../services/formatting';
+import { categoriesLabel } from '../services/formatting';
 import { loadCategoryCatalog, loadSelectedQuestions, loadTiebreakerQuestions } from '../services/questionBank';
 import { resetQuestionPools } from '../services/questionHistory.mjs';
 import { loadSetupPreferences, saveSetupPreferences } from '../services/settings';
@@ -29,7 +30,6 @@ import type { Category, Power, Session, TeamId } from '../types/game';
 import type { AppState } from './appState.svelte';
 import { errorMessage, type PreparationController } from './preparationController.svelte';
 
-export type CategoryCount = 4 | 6 | 8;
 export type { SetupPage };
 
 export class SetupController {
@@ -93,8 +93,15 @@ export class SetupController {
     this.tieLimit = restored.tieLimit;
     this.freezeThreshold = restored.freezeThreshold;
     this.categoryCount = restored.categoryCount;
+    this.lowerUnreachableFreeze();
     this.categoryPicks = splitIntoBlocks(restored.categoryIds, this.draftStarter, restored.categoryCount / 2);
     this.powerPicks = restored.powerPicks ?? emptyPicks();
+  }
+
+  /** A freeze threshold that the chosen board is too small for drops to the highest one it allows. */
+  private lowerUnreachableFreeze(): void {
+    if (this.freezeThreshold === 'off' || freezeCanTrigger(this.freezeThreshold, this.categoryCount)) return;
+    this.freezeThreshold = FREEZE_THRESHOLD_OPTIONS.filter(option => freezeCanTrigger(option, this.categoryCount)).at(-1)!;
   }
 
   /** Blocked while saving, confirming or without tab control, like every other action. */
@@ -194,6 +201,7 @@ export class SetupController {
 
   setCategoryCount(count: CategoryCount): void {
     this.categoryCount = count;
+    this.lowerUnreachableFreeze();
     // A smaller count trims each team's own block, so neither team loses picks to the other.
     this.categoryPicks = { A: this.categoryPicks.A.slice(0, count / 2), B: this.categoryPicks.B.slice(0, count / 2) };
   }
@@ -244,7 +252,7 @@ export class SetupController {
       return;
     }
     if (this.selectedCategoryIds.length !== this.categoryCount) {
-      app.error = `اختر ${formatNumber(this.categoryCount)} تصنيفات قبل بدء اللعبة`;
+      app.error = `اختر ${categoriesLabel(this.categoryCount)} قبل بدء اللعبة`;
       return;
     }
     if (!isDraftComplete(this.powerPicks)) {

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { FREEZE_THRESHOLD_OPTIONS, LIGHT_TEAM_COLOR, type FreezeThreshold } from '../../config/gameConfig';
-  import type { CategoryCount } from '../../app/setupController.svelte';
+  import { CATEGORY_COUNT_OPTIONS, FREEZE_THRESHOLD_OPTIONS, LIGHT_TEAM_COLOR, type CategoryCount, type FreezeThreshold } from '../../config/gameConfig';
   import { formatNumber } from '../../services/formatting';
+  import { freezeCanTrigger } from '../../engine/freezeBonus';
   import ActionButton from '../ui/ActionButton.svelte';
   import NumberRadioSetting from '../ui/NumberRadioSetting.svelte';
   import PreferenceToggle from '../ui/PreferenceToggle.svelte';
@@ -18,7 +18,6 @@
     onSetCategoryCount: (count: CategoryCount) => void; onNext: () => void; onHome: () => void;
   } = $props();
 
-  const CATEGORY_COUNTS: readonly CategoryCount[] = [4, 6, 8];
   const FREEZE_OPTIONS: readonly (FreezeThreshold | 'off')[] = [...FREEZE_THRESHOLD_OPTIONS, 'off'];
   // The tiebreaker count is only known once loading finishes, so the warning waits for it.
   const tiebreakersTooFew = $derived(!categoriesLoading && tiebreakerCount < tieLimit * 2);
@@ -50,19 +49,19 @@
 
 <section class="match-settings-card" aria-labelledby="match-settings-title">
   <h2 id="match-settings-title">إعدادات المباراة</h2>
+  <PreferenceToggle title="مؤقت الإجابة" description="60 ثانية للإجابة، ثم 15 للخصم." bind:checked={timerEnabled}/>
   <section class="number-setting" aria-labelledby="category-count-title">
     <h2 id="category-count-title">عدد التصنيفات</h2>
-    <p>يختار كل فريق نصف التصنيفات في الصفحة التالية.</p>
     <div class="choices category-count-options" role="group" aria-labelledby="category-count-title">
-      {#each CATEGORY_COUNTS as count}
+      {#each CATEGORY_COUNT_OPTIONS as count}
         <button class:selected={categoryCount === count} aria-pressed={categoryCount === count} onclick={() => onSetCategoryCount(count)}>{formatNumber(count)}</button>
       {/each}
     </div>
   </section>
-  <PreferenceToggle title="مؤقت الإجابة" description="دقيقة واحدة (60 ثانية) للإجابة، ثم 15 ثانية لفرصة الفريق الآخر. عند الإيقاف تُلعب الأسئلة دون مؤقت." bind:checked={timerEnabled}/>
-  <NumberRadioSetting title="حد الجولة الفاصلة" description="اختر عدد المحاولات لكل فريق في الجولة الفاصلة. إجابة صحيحة تساوي نقطة فاصلة، والتساوي بعد جميع المحاولات يعني التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
-  <NumberRadioSetting title="مكافأة التجميد" description="عدد الإجابات الصحيحة على أسئلة الفريق الآخر (فرصة 15 ثانية أو خطف ناجح) التي تجمّد سؤالًا عشوائيًا له، مرة واحدة لكل فريق. لا يحصل صاحب السؤال المجمّد على نقاط منه."
-    options={FREEZE_OPTIONS} bind:value={freezeThreshold} optionLabel={option => option === 'off' ? 'إيقاف' : String(option)}/>
+  <NumberRadioSetting title="حد الجولة الفاصلة" description="محاولات كل فريق عند التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
+  <NumberRadioSetting title="مكافأة التجميد" description="كم إجابة على أسئلة الخصم تُجمّد له سؤالًا."
+    options={FREEZE_OPTIONS} bind:value={freezeThreshold} optionLabel={option => option === 'off' ? 'إيقاف' : String(option)}
+    isDisabled={option => option !== 'off' && !freezeCanTrigger(option, categoryCount)}/>
 </section>
 
 {#if tiebreakersTooFew}<p class="muted" role="status">لا يمكن إنشاء لعبة بعد: يلزم {formatNumber(tieLimit * 2)} سؤالًا فاصلًا على الأقل لعدد المحاولات المحدد.</p>{/if}

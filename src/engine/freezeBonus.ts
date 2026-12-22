@@ -9,7 +9,7 @@
  * earning record's `frozeQuestionId` are stored.
  */
 import type { ScoreRecord, Session, TeamId } from '../types/game';
-import { opposite } from './rules';
+import { opposite, tiers } from './rules';
 
 export interface FreezeStatus {
   /** Correct answers this team has given on the other team's questions. */
@@ -21,6 +21,14 @@ export interface FreezeStatus {
   lost: boolean;
   /** The frozen question has been played, whatever its result: the bonus is used up and the scoreboard stops showing it. */
   played: boolean;
+}
+
+/**
+ * Each team has one question per tier in every category. The bonus needs the other team to have one left to freeze,
+ * so a threshold that takes all of their questions can never pay out.
+ */
+export function freezeCanTrigger(threshold: number, categoryCount: number): boolean {
+  return threshold < categoryCount * tiers.length;
 }
 
 function ownerOf(game: Session, questionId: string): TeamId | undefined {
@@ -38,6 +46,19 @@ export function freezeStatus(game: Session, team: TeamId): FreezeStatus {
   const earned = !!frozenQuestionId;
   const played = earned && !!game.tiles.find(tile => tile.question.id === frozenQuestionId)?.completed;
   return { count, earned, frozenQuestionId, lost: !earned && !!game.freezeThreshold && count >= game.freezeThreshold, played };
+}
+
+/**
+ * What a team's card shows: the threat against that team, as the other team's progress toward freezing one of its
+ * questions. Full once one is frozen. Nothing when the bonus is off, once the frozen question has been played, or
+ * when the freeze was earned with nothing left to freeze. Which question is frozen stays secret (user decision).
+ */
+export function freezeMeter(game: Session, threatened: TeamId): { filled: number; total: number } | undefined {
+  const total = game.freezeThreshold;
+  if (!total) return;
+  const freezer = freezeStatus(game, opposite(threatened));
+  if (freezer.played || freezer.lost) return;
+  return { filled: freezer.earned ? total : freezer.count, total };
 }
 
 /** Stores the earning record's choice in both places a record lives. */

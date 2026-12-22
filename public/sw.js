@@ -3,7 +3,10 @@ const CACHE = 'trivia-shell-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 async function cachedResponse(request) {
-  try { return await (await caches.open(CACHE)).match(request); }
+  // ignoreVary: the precache is filled without an Origin header, but the page asks for its scripts, styles and fonts
+  // with one. A host that answers "Vary: Origin" would make those never match, leaving a blank page offline. Every
+  // file here is our own and identical for every request, so the URL alone identifies it.
+  try { return await (await caches.open(CACHE)).match(request, { ignoreVary: true }); }
   catch { return undefined; }
 }
 

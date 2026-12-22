@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { additionalDelta, togglePower } from '../src/engine/lifelines.ts';
 import { beginCorrection, confirmCorrection, confirmScoring, setCorrectionOutcome } from '../src/engine/correction.ts';
-import { freezeStatus, opponentAnswerCount } from '../src/engine/freezeBonus.ts';
+import { freezeCanTrigger, freezeMeter, freezeStatus, opponentAnswerCount } from '../src/engine/freezeBonus.ts';
 import type { FreezeThreshold } from '../src/config/gameConfig.ts';
 import type { Difficulty, Outcome, Power, Session, TeamId, Tier } from '../src/types/game.ts';
 
@@ -208,4 +208,25 @@ test('the frozen question counts as played once it is scored, whatever the resul
     assert.equal(freezeStatus(game, 'A').played, true);
     assert.equal(freezeStatus(game, 'B').played, false);
   }
+});
+
+test('a threshold is only offered when the other team still has a question left to freeze', () => {
+  // Two categories give each team six questions: answering all six leaves nothing to freeze.
+  assert.equal(freezeCanTrigger(5, 2), true);
+  assert.equal(freezeCanTrigger(6, 2), false);
+  for (const categoryCount of [4, 6, 8, 10]) assert.equal(freezeCanTrigger(6, categoryCount), true);
+});
+
+test('a team card fills one slot for each of the other team\'s correct answers, then all once frozen', () => {
+  let game = boardSession(4);
+  // The slots on A's card are the threat against A: B's correct answers on A's questions fill them.
+  assert.deepEqual(freezeMeter(game, 'A'), { filled: 0, total: 4 });
+  game = play(play(game, 'a1', 'B'), 'a2', 'B');
+  assert.deepEqual(freezeMeter(game, 'A'), { filled: 2, total: 4 });
+  assert.deepEqual(freezeMeter(game, 'B'), { filled: 0, total: 4 });
+  game = play(play(game, 'a3', 'B'), 'a4', 'B');
+  assert.deepEqual(freezeMeter(game, 'A'), { filled: 4, total: 4 });
+  // Once the frozen question is played there is nothing left to warn about.
+  assert.equal(freezeMeter(play(game, 'a5', 'B'), 'A'), undefined);
+  assert.equal(freezeMeter(boardSession('off'), 'A'), undefined);
 });
