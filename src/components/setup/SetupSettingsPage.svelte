@@ -60,7 +60,7 @@
   </section>
   <NumberRadioSetting title="حد الجولة الفاصلة" description="محاولات كل فريق عند التعادل." options={[1,2,3,4,5]} bind:value={tieLimit}/>
   <NumberRadioSetting title="مكافأة التجميد" description="كم إجابة على أسئلة الخصم تُجمّد له سؤالًا."
-    options={FREEZE_OPTIONS} bind:value={freezeThreshold} optionLabel={option => option === 'off' ? 'إيقاف' : String(option)}
+    options={FREEZE_OPTIONS} bind:value={freezeThreshold} offOption="off" optionLabel={option => option === 'off' ? 'إيقاف' : String(option)}
     isDisabled={option => option !== 'off' && !freezeCanTrigger(option, categoryCount)}/>
 </section>
 

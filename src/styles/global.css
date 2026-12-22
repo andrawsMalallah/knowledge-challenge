@@ -800,7 +800,7 @@ footer {
    ========================================================================== */
 
 .powers {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   padding: 18px;
 }
 
@@ -851,6 +851,33 @@ footer {
 /* ==========================================================================
    Game board
    ========================================================================== */
+
+/* The sections sit one step lighter than the panel holding them, as the cards on the settings page do. */
+.board-section {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* The power buttons' own gray is the section's, so here they step up one shade to stay visible. */
+.board-panel .power-button:not(.power-active) {
+  background: var(--color-surface-raised);
+  border-color: var(--color-surface-raised);
+}
+
+@media (hover: hover) {
+  .board-panel .power-button:not(.power-active):not(:disabled):hover {
+    border-color: var(--color-accent);
+  }
+}
+
+/* A category's name is a heading over a thin line, not a box inside its box. A picture banner keeps its picture. */
+.board-panel .category-banner:not(.category-banner-image) {
+  min-height: 44px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: transparent;
+}
 
 .board {
   display: grid;
@@ -1561,7 +1588,7 @@ footer {
   position: relative;
   display: grid;
   place-items: center;
-  /* Numbers stay square; a word option such as "إيقاف" grows to fit. */
+  /* Square for a number or the "off" X; a longer label would grow to fit. */
   min-width: 46px;
   min-height: 46px;
   padding-inline: 12px;
@@ -1615,6 +1642,11 @@ footer {
 
 .number-radio span {
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Lets a tap on the X reach the radio beneath it, as a tap on a number does. */
+.number-radio-off {
   pointer-events: none;
 }
 

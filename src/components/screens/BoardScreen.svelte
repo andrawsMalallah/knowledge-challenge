@@ -67,7 +67,9 @@
     {/each}
   </div>
 </div>
-<section class="card powers" aria-labelledby="board-powers-title">
+<!-- One panel holding the powers, the categories and the board's buttons, built like the settings page (user decision). -->
+<div class="card board-panel">
+<section class="powers board-section" aria-labelledby="board-powers-title">
   <h2 id="board-powers-title">القوى الخاصة · <span style:color={turnTeam.color}>{turnTeam.name}</span></h2>
   <div class="power-grid">
     {#each boardPowers as power}
@@ -80,7 +82,7 @@
   </div></section>
 <div class="board">
   {#each game.categories as category}
-    <section class="category card">
+    <section class="category board-section">
       <!-- Only a category with a picture gets the tall banner; the rest get a compact title bar. -->
       <div class="category-banner" class:category-banner-image={!!category.image}
         style:background-image={category.image ? `linear-gradient(color-mix(in srgb,var(--color-page) 40%,transparent),color-mix(in srgb,var(--color-page) 90%,transparent)),url('${category.image}')` : undefined}>
@@ -107,6 +109,7 @@
   {#if game.lastRecord}<ActionButton label="تراجع عن آخر نتيجة" secondary onclick={onUndo} disabled={busy || !!game.activePower}/>{/if}
   <ActionButton label="الرئيسية" secondary onclick={onHome}/>
   <ActionButton label="إنهاء اللعبة" danger onclick={onEndGame}/>
+</div>
 </div>
 <!-- Last in the page on purpose: it floats at the bottom of the window while the board scrolls (user decision), and
      at the very end it settles below the board's buttons instead of covering them. -->
