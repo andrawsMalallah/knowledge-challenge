@@ -113,7 +113,7 @@ When the board is finished and both teams have the same score, a shootout decide
 
 ## Questions and categories
 
-The question bank has **28 main categories** and **207 subcategories**: football and other sports, films and series, anime and cartoons, video games, history, geography, science, space, music, food, puzzles, technology, mythology, guess-from-emoji, charades-style categories and more. There are about **18,600 normal questions** (90 per subcategory) and **600 tiebreaker questions**.
+The question bank has **28 main categories** and **207 subcategories**: football and other sports, films and series, anime and cartoons, video games, history, geography, science, space, music, food, puzzles, technology, mythology, guess-from-emoji, charades-style categories and more. There are about **20,500 normal questions** (99 per subcategory) and **600 tiebreaker questions**.
 
 - Questions are written in Arabic. Titles of films, series, songs and games stay in English inside «» quotes.
 - Difficulty rises with the points: 200-point questions are ones most players know, 400-point questions about a third to a half would know, and 600-point questions only a few.
